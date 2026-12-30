@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Public GIS Data &amp; Maps Download Centre — Kottarakkara Municipality WebGIS</title>
+  <meta name="description" content="Free open-access geospatial datasets, QGIS PDF maps, GeoJSONs, Shapefiles, GeoTIFFs, and CSV tables for Kottarakkara Municipality." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <img src="kottarakkara%20images/symbol.jpeg" alt="Kottarakkara Municipal Council Emblem" class="brand-emblem" />
+        <div class="brand-text">
+          <strong>Kottarakkara WebGIS</strong>
+          <span>Open Geospatial Downloads (No Login Required)</span>
+        </div>
+      </a>
+      <div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;">
+        <a href="login.html" class="btn btn-secondary btn-sm">Sign In for WebGIS Map</a>
+        <a href="index.html#downloads" class="btn btn-primary btn-sm">Portal Homepage</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="section-tag">Open Academic Repository &bull; Free Public Access</span>
+          <h2>Public GIS Data, Maps &amp; Reports Download Centre</h2>
+          <p class="section-desc">Free public access to all QGIS PDF maps, web-ready WGS84 GeoJSONs, ESRI Shapefile ZIP archives, GeoTIFF rasters, and statistical CSV/JSON tables—no login or paywall required.</p>
+        </div>
+        <span id="downloadCountBadge" class="badge">Loading files...</span>
+      </div>
+
+      <div class="card">
+        <div class="table-controls">
+          <input type="search" id="downloadSearch" class="input-search" placeholder="Search dataset, PDF map, shapefile, CSV..." />
+          <select id="downloadCategoryFilter" class="select-filter" aria-label="Filter downloads by category">
+            <option value="ALL">All Categories</option>
+            <option value="PDF Map">PDF Maps (13)</option>
+            <option value="PNG Map Preview">PNG Map Previews (4)</option>
+            <option value="GeoJSON (WGS84)">GeoJSON — WGS84 Web-Ready</option>
+            <option value="Shapefile ZIP">Shapefile ZIP Bundles (3)</option>
+            <option value="Raster GeoTIFF">GeoTIFF Rasters (4)</option>
+            <option value="CSV / JSON Table">CSV &amp; JSON Tables</option>
+            <option value="GeoJSON (Original)">Original EPSG:32643 Files</option>
+            <option value="QGIS Project">QGIS Project (.qgz)</option>
+          </select>
+        </div>
+        <div class="table-wrap" style="max-height:680px;">
+          <table>
+            <thead>
+              <tr><th>Dataset / Map Title</th><th>Category</th><th>Format</th><th>Size</th><th>Action</th></tr>
+            </thead>
+            <tbody id="downloadTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="previewModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <strong id="modalTitle">Document Preview</strong>
+        <div style="display:flex;gap:0.6rem;align-items:center;">
+          <a id="modalDownload" href="#" class="btn btn-primary btn-sm" download>Download File</a>
+          <button type="button" id="modalClose" class="modal-close" aria-label="Close modal">&times;</button>
+        </div>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="js/charts.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/downloads.js"></script>
+</body>
+</html>
