@@ -6,10 +6,10 @@
     location: {
       title: 'Location & Administrative Profile Map',
       layers: ['outline', 'wards', 'landmarks'],
-      pdf: 'maps/LOCATION MAP KTR COMPLETED.pdf',
-      pdf2: 'maps/KTR ADMINISTRATIVE COPLETED.pdf',
+      pdf: 'downloads/maps-and-reports/kottarakkara-location-map.pdf',
+      pdf2: 'downloads/maps-and-reports/kottarakkara-administrative-map.pdf',
       pdf2Label: 'Download Admin Divisions PDF',
-      dataset: 'data/spatial/wards.geojson',
+      dataset: 'downloads/gis-datasets/wards.geojson',
       datasetLabel: 'Download 30 Wards GeoJSON',
       stats: '30 Municipal Wards | GIS Area: 17.747 km² | Bounds: 76°44′50″E–76°48′20″E, 8°58′01″N–9°00′55″N',
       explanation: 'Kottarakkara Municipality is situated in the midland physiographic belt of Kollam District, Kerala. Upgraded from Grama Panchayat to a 30-ward Municipality on 14 January 2015, its radial town core links eastern highland corridors to coastal Kollam.',
@@ -19,30 +19,30 @@
     geology: {
       title: 'Lithology & Geological Formations',
       layers: ['geology', 'outline'],
-      pdf: 'kottarakkara images/KTR geology completed.pdf',
-      dataset: 'data/spatial/geology.geojson',
+      pdf: 'downloads/maps-and-reports/kottarakkara-geology-map.pdf',
+      dataset: 'downloads/gis-datasets/geology.geojson',
       datasetLabel: 'Download Geology GeoJSON',
-      stats: 'Migmatite Complex: 14.892 km² (83.9%) | Khondalite Group: 2.150 km² (12.1%) | Sand & Silt: 0.705 km² (4.0%)',
-      explanation: 'The basement lithology belongs to the Precambrian South Indian Granulite Terrain dominated by Migmatite Complex (83.9%), traversed by an E–W Khondalite belt in the south and eastern margin, with minor Quaternary Sand and Silt patches in the northeast.',
+      stats: 'Migmatite Complex: 14.892 km² (83.91%) | Khondalite Group: 2.150 km² (12.11%) | Sand & Silt: 0.705 km² (3.97%)',
+      explanation: 'The basement lithology belongs to the Precambrian South Indian Granulite Terrain dominated by Migmatite Complex (83.91%), traversed by an E–W Khondalite belt in the south and eastern margin, with minor Quaternary Sand and Silt patches in the northeast.',
       interpretation: 'Crystalline metamorphic basement weathered into porous laterite caps controls groundwater storage along fracture/joint lineaments and alluvial valley fills.',
-      management: 'Note: Original Geology PDF was stored inside the Image folder (kottarakkara images/KTR geology completed.pdf). Guides quarry siting restrictions, borewell siting, and foundation engineering.'
+      management: 'Guides quarry siting restrictions, borewell siting, and foundation engineering across crystalline vs. sedimentary terrain.'
     },
     geomorphology: {
       title: 'Geomorphic Units & Landform Classification',
       layers: ['geomorphology', 'outline'],
-      pdf: 'maps/KTR Geomorphology completed.pdf',
-      dataset: 'data/spatial/geomorphology.geojson',
+      pdf: 'downloads/maps-and-reports/kottarakkara-geomorphology-map.pdf',
+      dataset: 'downloads/gis-datasets/geomorphology.geojson',
       datasetLabel: 'Download Geomorphology GeoJSON',
-      stats: 'Lower Plateau (Lateritic) Dissected: 15.235 km² (85.7%) | Valley Fill: 2.327 km² (13.1%) | Residual Mount: 0.125 km² | Linear Ridge: 0.101 km²',
-      explanation: 'Dissected lateritic lower plateau forms the undulating matrix across 85.7% of the municipality, incised by branching weathered pediplain valley fills (13.1%) and isolated residual mounts / linear ridges in the south-southwest.',
+      stats: 'Lower Plateau (Lateritic) Dissected: 15.235 km² (85.65%) | Valley Fill: 2.327 km² (13.08%) | Residual Mount: 0.125 km² | Linear Ridge: 0.101 km²',
+      explanation: 'Dissected lateritic lower plateau forms the undulating matrix across 85.65% of the municipality, incised by branching weathered pediplain valley fills (13.08%) and isolated residual mounts / linear ridges in the south-southwest.',
       interpretation: 'Valley fills act as natural surface-drainage corridors and high-potential shallow aquifer zones, whereas dissected plateau interfluves support settlements and plantations.',
       management: 'Restrict impervious infilling inside valley-fill corridors to prevent urban flash flooding and safeguard seasonal groundwater recharge.'
     },
     drainage: {
       title: 'Stream Network & Strahler Ordering',
       layers: ['wards', 'drainage', 'outline'],
-      pdf: 'maps/ktr drainage completed.pdf',
-      dataset: 'data/spatial/drainage.geojson',
+      pdf: 'downloads/maps-and-reports/kottarakkara-drainage-map.pdf',
+      dataset: 'downloads/gis-datasets/drainage.geojson',
       datasetLabel: 'Download Drainage GeoJSON',
       stats: '49 Stream Segments | Total Length: 27.311 km | Drainage Density: 1.539 km/km² | Max Order: 4th Order',
       explanation: 'Dendritic to sub-dendritic drainage comprises 24 first-order (11.96 km), 14 second-order (8.89 km), 9 third-order (5.00 km), and 2 fourth-order (1.47 km) channels flowing across central and eastern valleys.',
@@ -50,33 +50,38 @@
       management: 'Prioritize culvert capacity expansion and riparian buffer protection along 3rd and 4th order trunk reaches before June and October peak monsoons.'
     },
     soil: {
-      title: 'Soil Distribution',
+      title: 'Soil Distribution & Classification',
       layers: ['soil', 'wards', 'outline'],
       pdf: null,
-      dataset: 'data/spatial/soil.geojson',
+      missingNotice: 'No standalone Soil PDF layout was included in the source maps folder. Soil GeoJSON (WGS84) and tabulated area statistics CSV are available below.',
+      dataset: 'downloads/gis-datasets/soil.geojson',
       datasetLabel: 'Download Soil GeoJSON',
+      dataset2: 'downloads/gis-datasets/geology_geomorphology_stats.csv',
+      dataset2Label: 'Download Soil Area CSV',
       stats: 'Dominant Unit: Laterite Soil (100% municipal polygon coverage)',
       explanation: 'The spatial soil layer classifies the entire municipality under Laterite Soil formed by intense tropical monsoon leaching of Precambrian migmatites and khondalites.',
-      interpretation: 'Porous, iron-rich laterite profiles promote rapid vertical infiltration during early rains but can experience moisture deficit during January–March and crusting/runoff if vegetation cover is stripped. Note: No separate Soil PDF map was included in maps/.',
+      interpretation: 'Porous, iron-rich laterite profiles promote rapid vertical infiltration during early rains but can experience moisture deficit during January–March and crusting/runoff if vegetation cover is stripped.',
       management: 'Supports contour bunding, rainwater harvesting pits, and organic mulching for homestead mixed crops and urban recharge wells.'
     },
     buildings: {
       title: 'Built-Up & Building Footprint Distribution',
       layers: ['wards', 'roads_thematic', 'outline'],
-      pdf: 'maps/BUILDING DATA COMPLETED.pdf',
+      pdf: 'downloads/maps-and-reports/kottarakkara-building-data-map.pdf',
       dataset: null,
-      stats: 'Source Map: BUILDING DATA COMPLETED.pdf (Vector shapefile/GeoJSON not present in source folder)',
+      stats: 'Source Map: Building Data Map PDF (Vector shapefile/GeoJSON not present in source folder)',
       explanation: 'KOTTARAKKARA : BUILDING MAP illustrates dense commercial and residential ribbon clustering along NH-744, SH-1 (MC Road), Town, Pulamon, KSRTC, and Kizhakkekkara hubs, thinning toward southern uplands.',
-      interpretation: 'High building agglomeration coincides with northern and central valley margins around Pulamon and Town Junction, increasing local runoff coefficients. Dataset Gap: Raw building vector polygons are not present in the workspace; use the PDF map preview and download.',
+      interpretation: 'High building agglomeration coincides with northern and central valley margins around Pulamon and Town Junction, increasing local runoff coefficients.',
       management: 'Guides urban heat-island mitigation, permeable paving mandates, and rooftop rainwater harvesting in high-density northern wards.'
     },
     roads: {
       title: 'Road Network & Arterial Connectivity',
       layers: ['roads_osm', 'roads_thematic', 'railway', 'outline'],
-      pdf: 'maps/ktr roads completed.pdf',
-      dataset: 'data/archives/kottarakkara_road_shp.zip',
+      pdf: 'downloads/maps-and-reports/kottarakkara-road-network-map.pdf',
+      dataset: 'downloads/gis-datasets/kottarakkara_road_shp.zip',
       datasetLabel: 'Download Road Shapefile (.zip)',
-      stats: 'Thematic Roads: 26.39 km (SH 7.08 km, District 17.41 km) | Full OSM Network: 688 road segments',
+      dataset2: 'downloads/gis-datasets/roads_thematic.geojson',
+      dataset2Label: 'Download Thematic Roads GeoJSON',
+      stats: 'Thematic Roads: 26.387 km (SH 7.080 km, District 17.405 km) | Full OSM Network: 688 road segments',
       explanation: 'Kottarakkara functions as a regional node where MC Road (State Highway 1) intersects NH-744 (Kollam–Shenkottai) and radiates District/MDR corridors toward Puthoor, Oyoor, and Adoor.',
       interpretation: 'Radial convergence at Pulamon–Town junctions drives traffic bottlenecks and roadside commercial growth, directly shaping land-value and emergency response access.',
       management: 'Supports bypass feasibility, emergency ambulance routing during monsoon disruptions, and pedestrian-safe market corridors.'
@@ -85,12 +90,14 @@
       title: 'Schools, Colleges & Training Institutions',
       layers: ['wards', 'schools', 'colleges', 'outline'],
       pdf: null,
-      dataset: 'data/archives/kottarakkara_school_shp.zip',
-      dataset2: 'data/archives/kottarakkara_college_shp.zip',
+      missingNotice: 'Educational institutions are published as interactive GIS point layers, Shapefile ZIPs, and CSV directories (no standalone Education PDF layout in source folder).',
+      dataset: 'downloads/gis-datasets/kottarakkara_school_shp.zip',
+      datasetLabel: 'Download School Shapefile (.zip)',
+      dataset2: 'downloads/gis-datasets/kottarakkara_college_shp.zip',
       dataset2Label: 'Download College Shapefile (.zip)',
       stats: '40 Schools (kottarakkara school.shp) | 12 Colleges & Training Centres (kottarakkara college.shp)',
       explanation: 'Educational infrastructure includes higher secondary schools, primary schools, St. Gregorios College, College of Engineering Kottarakkara, UIT, Baselios Marthoma Mathews II College, and the ETC/KILA Campus.',
-      interpretation: 'Institutions show strong spatial alignment near town arteries and Ward 18 (E.T.C) / Ward 7 (College). Note: No standalone Education PDF was in maps/; all spatial attributes are mapped and tabulated below.',
+      interpretation: 'Institutions show strong spatial alignment near town arteries and Ward 18 (E.T.C) / Ward 7 (College). All spatial attributes are mapped and tabulated below.',
       management: 'Supports school-zone traffic safety planning, disaster shelter capacity auditing, and catchment equity assessment.'
     }
   };
@@ -98,6 +105,13 @@
   let thematicMap = null;
   let thematicLayerGroup = null;
   const geoCache = {};
+  const DESCRIPTION_FILES = {
+    geology: 'descriptions/geology.json',
+    geomorphology: 'descriptions/geomorphology.json',
+    drainage: 'descriptions/drainage.json',
+    soil: 'descriptions/soil.json',
+    roads: 'descriptions/road-networks.json'
+  };
 
   async function getGeo(url) {
     if (!geoCache[url]) {
@@ -138,6 +152,7 @@
       } else if (spec.type === 'geojson') {
         const gj = await getGeo(spec.url);
         L.geoJSON(gj, {
+          interactive: id !== 'outline',
           style: feat => window.KTRLayers.styleFeature(id, feat),
           pointToLayer: (feat, latlng) => L.circleMarker(latlng, {
             radius: id === 'colleges' ? 6 : 4.5,
@@ -148,16 +163,36 @@
           }),
           onEachFeature: (feat, lyr) => {
             const isEdu = id === 'schools' || id === 'colleges';
-            const opts = isEdu && window.KTREducation ? window.KTREducation.POPUP_OPTIONS : undefined;
-            lyr.bindPopup(window.KTRLayers.popupHtml(id, feat.properties, feat.geometry?.coordinates), opts);
+            const opts = isEdu && window.KTREducation ? window.KTREducation.POPUP_OPTIONS : { maxWidth: 310 };
+            lyr.bindPopup(() => window.KTRLayers.popupHtml(id, feat.properties, feat.geometry?.coordinates), opts);
+            if (map === thematicMap && id !== 'outline') {
+              lyr.on('click', () => showSelectedFeatureBox(id, feat.properties));
+            }
           }
         }).addTo(layerGroup);
       }
     }
   }
 
+  function showSelectedFeatureBox(layerId, props) {
+    const box = document.getElementById('selectedFeatureDetail');
+    if (!box || !props) return;
+    const html = window.KTRLayers.popupHtml(layerId, props);
+    box.style.display = 'block';
+    box.innerHTML = `<h4 style="margin-bottom:0.35rem;color:#c2592b;">Selected Mapped Feature / Region</h4>${html}`;
+  }
+
   async function selectTheme(key) {
-    const t = THEMES[key];
+    let t = THEMES[key];
+    if (DESCRIPTION_FILES[key]) {
+      try {
+        const ext = await getGeo(DESCRIPTION_FILES[key]);
+        if (ext && typeof ext === 'object') {
+          t = { ...t, ...ext };
+          window.KTRThematicLayers?.setDescription?.(key, ext);
+        }
+      } catch (_) {}
+    }
     if (!t) return;
     document.querySelectorAll('#thematicTabs .tab-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.theme === key);
@@ -165,21 +200,33 @@
 
     const infoBox = document.getElementById('thematicInfoPanel');
     const legendBox = document.getElementById('thematicLegend');
+    const unitBadges = t.units
+      ? Object.entries(t.units).map(([uKey, uVal]) => {
+          const metric = uVal.areaKm2 ? `${uVal.areaKm2} (${uVal.sharePct})` : (uVal.totalLength ? `${uVal.totalLength} (${uVal.sharePct})` : (uVal.lengthKm || ''));
+          return `<span class="badge" style="font-size:0.74rem;">${uVal.label || uKey}${metric ? `: ${metric}` : ''}</span>`;
+        }).join('')
+      : '';
+
     if (infoBox) {
       infoBox.innerHTML = `
         <h3>${t.title}</h3>
         <span class="badge" style="margin:0.4rem 0 0.75rem;">${t.stats}</span>
+        ${unitBadges ? `<div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.75rem;">${unitBadges}</div>` : ''}
         <div class="info-stack">
-          <div class="info-block"><h4>Geographical Explanation</h4><p>${t.explanation}</p></div>
-          <div class="info-block"><h4>Resource Interpretation</h4><p>${t.interpretation}</p></div>
+          ${t.characteristics ? `<div class="info-block"><h4>Geographical Characteristics</h4><p>${t.characteristics}</p></div>` : ''}
+          <div class="info-block"><h4>Spatial Distribution &amp; Overview</h4><p>${t.explanation}</p></div>
+          <div class="info-block"><h4>Patterns &amp; Resource Interpretation</h4><p>${t.interpretation}</p></div>
           <div class="info-block"><h4>Management Significance</h4><p>${t.management}</p></div>
         </div>
+        <div id="selectedFeatureDetail" class="info-block" style="display:none;margin-top:0.75rem;border-left-color:#c2592b;background:#fff8f4;"></div>
+        <p style="font-size:0.78rem;color:#52635e;margin:0.65rem 0 0;">Tip: Click any region, stream, or road on the map to inspect its detailed unit properties.</p>
         <div class="download-row">
           ${t.pdf ? `<button type="button" class="btn btn-primary btn-sm" onclick="window.KTRModal.openPdf('${t.pdf}', '${t.title}')">Preview PDF Map</button>
-                     <a class="btn btn-secondary btn-sm" href="${encodeURI(t.pdf)}" download>Download PDF</a>` : '<span class="badge warn">No separate PDF in workspace</span>'}
-          ${t.pdf2 ? `<a class="btn btn-secondary btn-sm" href="${encodeURI(t.pdf2)}" download>${t.pdf2Label}</a>` : ''}
-          ${t.dataset ? `<a class="btn btn-secondary btn-sm" href="${encodeURI(t.dataset)}" download>${t.datasetLabel}</a>` : ''}
-          ${t.dataset2 ? `<a class="btn btn-secondary btn-sm" href="${encodeURI(t.dataset2)}" download>${t.dataset2Label}</a>` : ''}
+                     <a class="btn btn-secondary btn-sm" href="${encodeURI(t.pdf)}" download="${t.pdf.split('/').pop()}">Download PDF</a>` : `<span class="badge warn">${t.missingNotice || 'No standalone PDF layout in source folder'}</span>`}
+          ${t.pdf2 ? `<a class="btn btn-secondary btn-sm" href="${encodeURI(t.pdf2)}" download="${t.pdf2.split('/').pop()}">${t.pdf2Label}</a>` : ''}
+          ${t.dataset ? `<a class="btn btn-secondary btn-sm" href="${encodeURI(t.dataset)}" download="${t.dataset.split('/').pop()}">${t.datasetLabel || 'Download GIS Dataset'}</a>` : ''}
+          ${t.dataset2 ? `<a class="btn btn-secondary btn-sm" href="${encodeURI(t.dataset2)}" download="${t.dataset2.split('/').pop()}">${t.dataset2Label}</a>` : ''}
+          ${t.dataset3 ? `<a class="btn btn-secondary btn-sm" href="${encodeURI(t.dataset3)}" download="${t.dataset3.split('/').pop()}">${t.dataset3Label}</a>` : ''}
           <a class="btn btn-primary btn-sm" href="interactive-map.html?layer=${t.layers[0]}">Open Full WebGIS</a>
         </div>
       `;
@@ -209,8 +256,8 @@
     dem: {
       title: 'Digital Elevation Model (DEM)',
       layers: ['dem', 'outline'],
-      pdf: 'maps/DEM KTR COMPLETED.pdf',
-      raw: 'digital elevation model/digital elevation model.tif',
+      pdf: 'downloads/maps-and-reports/kottarakkara-dem-map.pdf',
+      raw: 'downloads/gis-datasets/kottarakkara-dem.tif',
       rawLabel: 'Download DEM GeoTIFF',
       units: 'Meters above MSL (OpenTopography DEM, 17–124 m, mean 54.83 m)',
       desc: 'Dissected midland elevation drops from 100–124 m in the southwest/western hillocks down to 17–25 m along northern and eastern valley floors.'
@@ -218,8 +265,8 @@
     slope: {
       title: 'Terrain Slope Map',
       layers: ['slope', 'outline'],
-      pdf: 'maps/KTR SLOPE MAP EDITED COMPLETED.pdf',
-      raw: 'slope final/slope final.tif',
+      pdf: 'downloads/maps-and-reports/kottarakkara-slope-map.pdf',
+      raw: 'downloads/gis-datasets/kottarakkara-slope.tif',
       rawLabel: 'Download Slope GeoTIFF',
       units: 'Degrees (0°–34.26°, mean 6.98°; note PDF layout displays unit label as SLOPE (M))',
       desc: 'Predominantly gentle to moderate plateau slopes (0°–12°), with steeper escarpments (15°–34.26°) bordering residual mounts and deep valley margins.'
@@ -227,8 +274,8 @@
     contour: {
       title: 'Topographic Contour Map',
       layers: ['contours', 'wards', 'outline'],
-      pdf: 'maps/KTR CONTOUR MAP COMPLETED.pdf',
-      raw: 'data/spatial/contours.geojson',
+      pdf: 'downloads/maps-and-reports/kottarakkara-contour-map.pdf',
+      raw: 'downloads/gis-datasets/contours.geojson',
       rawLabel: 'Download Contours GeoJSON',
       units: 'Meters (50 m and 100 m contour intervals, 35 features)',
       desc: '50 m contours outline the extensive dissected plateau surface across central and northern wards, while 100 m contours isolate higher southern and northwestern crests.'
@@ -236,8 +283,8 @@
     hillshade: {
       title: 'Hillshade Relief Map',
       layers: ['hillshade', 'outline'],
-      pdf: 'maps/KTR HILLSHADE COMPLETED.pdf',
-      raw: 'hillshade/hillshade.tif',
+      pdf: 'downloads/maps-and-reports/kottarakkara-hillshade-map.pdf',
+      raw: 'downloads/gis-datasets/kottarakkara-hillshade.tif',
       rawLabel: 'Download Hillshade GeoTIFF',
       units: 'Illumination Index (315° azimuth, 45° solar altitude)',
       desc: 'Enhances micro-topographic ridge-and-valley textures, revealing NE–SW and N–S structural drainage incisions across the lateritic plateau.'
@@ -245,8 +292,8 @@
     pseudocolour: {
       title: 'Pseudocolour Hypsometric Relief',
       layers: ['pseudocolour', 'outline'],
-      pdf: 'maps/ELEVATION PROFILE KTR COMPLETED.pdf',
-      raw: 'pseudocolour/pseudocolour.tif',
+      pdf: 'downloads/maps-and-reports/kottarakkara-elevation-profile-map.pdf',
+      raw: 'downloads/gis-datasets/kottarakkara-pseudocolour.tif',
       rawLabel: 'Download Pseudocolour GeoTIFF',
       units: 'Elevation ramp (17–124 m) paired with A-A1 to D-D1 West–East profiles',
       desc: 'Spectral elevation contrast clearly isolates the low-lying eastern Pulamon/KSRTC depression from elevated southwestern Ambalappuram–Alumpara highlands.'
@@ -314,8 +361,8 @@
         <p style="margin-bottom:0.85rem;">${item.desc}</p>
         <div class="download-row">
           <button type="button" class="btn btn-primary btn-sm" onclick="window.KTRModal.openPdf('${item.pdf}', '${item.title}')">Preview PDF</button>
-          <a class="btn btn-secondary btn-sm" href="${encodeURI(item.pdf)}" download>Download PDF</a>
-          <a class="btn btn-secondary btn-sm" href="${encodeURI(item.raw)}" download>${item.rawLabel}</a>
+          <a class="btn btn-secondary btn-sm" href="${encodeURI(item.pdf)}" download="${item.pdf.split('/').pop()}">Download PDF</a>
+          <a class="btn btn-secondary btn-sm" href="${encodeURI(item.raw)}" download="${item.raw.split('/').pop()}">${item.rawLabel}</a>
           <a class="btn btn-primary btn-sm" href="interactive-map.html?mode=3d">Launch 3D Terrain</a>
         </div>
       `;

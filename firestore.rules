@@ -72,8 +72,10 @@ service cloud.firestore {
         && request.resource.data.status == 'approved'
         && request.resource.data.keys().hasOnly([
           'uid', 'authorName', 'authorEmail', 'title', 'category', 'locality',
-          'description', 'lat', 'lon', 'status', 'createdAt', 'updatedAt'
+          'description', 'lat', 'lon', 'imageUrl', 'status', 'createdAt', 'updatedAt'
         ])
+        && (!('imageUrl' in request.resource.data)
+            || (request.resource.data.imageUrl is string && request.resource.data.imageUrl.size() <= 250000))
         && request.resource.data.title is string
         && request.resource.data.title.size() >= 2
         && request.resource.data.title.size() <= 140
@@ -93,8 +95,10 @@ service cloud.firestore {
           && request.resource.data.status == resource.data.status
           && request.resource.data.keys().hasOnly([
             'uid', 'authorName', 'authorEmail', 'title', 'category', 'locality',
-            'description', 'lat', 'lon', 'status', 'createdAt', 'updatedAt'
+            'description', 'lat', 'lon', 'imageUrl', 'status', 'createdAt', 'updatedAt'
           ])
+          && (!('imageUrl' in request.resource.data)
+              || (request.resource.data.imageUrl is string && request.resource.data.imageUrl.size() <= 250000))
           && request.resource.data.title is string
           && request.resource.data.title.size() >= 2
           && request.resource.data.title.size() <= 140

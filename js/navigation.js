@@ -60,27 +60,43 @@
 
   window.KTRModal = {
     openPdf(path, title) {
-      if (!modal) return window.open(path, '_blank');
+      if (!modal) return window.open(encodeURI(path), '_blank');
       modalTitle.textContent = title || 'Map PDF Preview';
       const encoded = encodeURI(path);
+      const filename = String(path || 'kottarakkara-map.pdf').split('/').pop().split('#')[0] || 'kottarakkara-map.pdf';
       modalBody.innerHTML = `
+        <div id="modalStatusNote" style="display:none;margin-bottom:0.65rem;padding:0.65rem 0.85rem;border-radius:6px;background:#fdf0ed;border-left:3px solid #c2592b;color:#7d2f12;font-size:0.84rem;"></div>
         <iframe src="${encoded}#view=FitH" title="${title || 'PDF Map'}"></iframe>
         <p style="margin-top:0.6rem;font-size:0.84rem;color:#52635e;">
-          If your browser blocks inline PDF preview on <code>file://</code>, use <strong>Download File</strong> or open via local HTTP server.
+          If inline PDF viewing is unsupported on your mobile browser or <code>file://</code>, click <strong>Download File</strong> above to save <code>${filename}</code>.
         </p>`;
-      modalDownload.href = encoded;
-      modalDownload.setAttribute('download', '');
+      modalDownload.href = encoded.split('#')[0];
+      modalDownload.setAttribute('download', filename);
       modal.classList.add('open');
+
+      if (/^https?:$/.test(window.location.protocol)) {
+        const checkUrl = encoded.split('#')[0];
+        fetch(checkUrl, { method: 'HEAD' }).then(res => {
+          if (!res.ok) {
+            const note = document.getElementById('modalStatusNote');
+            if (note) {
+              note.style.display = 'block';
+              note.textContent = `Download check returned HTTP ${res.status} for ${checkUrl}. Ensure the downloads/ folder has been uploaded to your host (GitHub Pages / Vercel).`;
+            }
+          }
+        }).catch(() => {});
+      }
     },
     openImage(path, title, caption) {
-      if (!modal) return window.open(path, '_blank');
+      if (!modal) return window.open(encodeURI(path), '_blank');
       modalTitle.textContent = title || 'Image Preview';
       const encoded = encodeURI(path);
+      const filename = String(path || 'kottarakkara-preview.png').split('/').pop() || 'kottarakkara-preview.png';
       modalBody.innerHTML = `
         <img src="${encoded}" alt="${title || ''}" style="max-height:70vh;margin:0 auto;border-radius:8px;" />
         ${caption ? `<p style="margin-top:0.75rem;font-size:0.9rem;color:#334;">${caption}</p>` : ''}`;
       modalDownload.href = encoded;
-      modalDownload.setAttribute('download', '');
+      modalDownload.setAttribute('download', filename);
       modal.classList.add('open');
     }
   };

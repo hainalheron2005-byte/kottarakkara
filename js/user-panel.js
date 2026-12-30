@@ -27,6 +27,7 @@ const titleInput = document.getElementById('upTitle');
 const categorySelect = document.getElementById('upCategory');
 const localityInput = document.getElementById('upLocality');
 const descInput = document.getElementById('upDescription');
+const photoInput = document.getElementById('upPhotoFile');
 
 const searchInput = document.getElementById('upSearchInput');
 const categoryFilter = document.getElementById('upCategoryFilter');
@@ -36,6 +37,7 @@ const pointsGrid = document.getElementById('upPointsGrid');
 let currentUser = null;
 let allPoints = [];
 let editingId = null;
+let editingImageUrl = '';
 let upMap = null;
 let pointsLayer = null;
 let draftMarker = null;
@@ -111,7 +113,9 @@ async function initMap() {
 
 function resetFormState() {
   editingId = null;
+  editingImageUrl = '';
   form?.reset();
+  if (photoInput) photoInput.value = '';
   if (submitBtn) submitBtn.textContent = 'Publish Point & Information';
   if (cancelEditBtn) cancelEditBtn.style.display = 'none';
   if (draftMarker && upMap) {
@@ -175,15 +179,23 @@ function renderPoints() {
         fillOpacity: 0.95
       });
 
-      marker.bindPopup(`
-        <div style="min-width:210px;font-size:0.8rem;">
-          <span style="display:inline-block;padding:0.12rem 0.45rem;border-radius:999px;font-size:0.68rem;font-weight:700;background:#e7f5ec;color:#145345;margin-bottom:0.35rem;">${escapeHtml(pt.category)}</span>
-          <h4 style="margin:0 0 0.25rem;font-size:0.92rem;color:#0f241f;">${escapeHtml(pt.title)}</h4>
-          ${pt.locality ? `<div><strong>Locality:</strong> ${escapeHtml(pt.locality)}</div>` : ''}
-          ${pt.description ? `<p style="margin:0.3rem 0;color:#364742;">${escapeHtml(pt.description)}</p>` : ''}
-          <div style="font-size:0.72rem;color:#52635e;">${pt.lat.toFixed(5)}°N, ${pt.lon.toFixed(5)}°E &bull; Added by ${escapeHtml(pt.authorName || 'User')}</div>
-        </div>
-      `);
+      const popupHtml = window.KTRLayers?.buildPointPopupHtml
+        ? window.KTRLayers.buildPointPopupHtml({
+            title: pt.title,
+            category: pt.category || 'Community Point',
+            badgeColor: isMine ? '#c2592b' : '#145345',
+            description: pt.description || '',
+            details: [
+              { label: 'Ward / Locality', value: pt.locality || '' },
+              { label: 'Added By', value: pt.authorName || 'Authenticated User' }
+            ],
+            lat: pt.lat,
+            lon: pt.lon,
+            image: pt.imageUrl || ''
+          })
+        : `<div style="min-width:210px;font-size:0.8rem;"><strong>${escapeHtml(pt.title)}</strong></div>`;
+
+      marker.bindPopup(popupHtml, { maxWidth: 320, minWidth: 250 });
       marker.bindTooltip(`${pt.title} (${pt.category})`, { direction: 'top', offset: [0, -6] });
       marker.addTo(pointsLayer);
       markersById[pt.id] = marker;
@@ -197,8 +209,15 @@ function renderPoints() {
 
   pointsGrid.innerHTML = filtered.map(pt => {
     const isMine = currentUser && pt.uid === currentUser.uid;
+    const rawImg = (pt.imageUrl || '').trim();
+    const imgSrc = rawImg.startsWith('data:image/') ? rawImg : encodeURI(rawImg);
+    const placeholderSvg = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
+    const cardMedia = rawImg
+      ? `<div class="map-point-photo-wrap"><img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(pt.title)}" class="map-point-photo" loading="lazy" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';" /><div class="map-point-placeholder" style="display:none;">${placeholderSvg}<span>No photograph available</span></div></div>`
+      : '';
     return `
       <article class="up-point-card ${isMine ? 'is-mine' : ''}">
+        ${cardMedia}
         <div class="up-point-head">
           <span class="badge ${isMine ? 'warn' : ''}">${escapeHtml(pt.category)}</span>
           ${isMine ? '<span class="badge">Your Contribution</span>' : ''}
@@ -240,6 +259,7 @@ pointsGrid?.addEventListener('click', async e => {
     const pt = allPoints.find(p => p.id === editBtn.dataset.upEdit);
     if (!pt || !currentUser || pt.uid !== currentUser.uid) return;
     editingId = pt.id;
+    editingImageUrl = pt.imageUrl || '';
     if (titleInput) titleInput.value = pt.title || '';
     if (categorySelect) categorySelect.value = pt.category || 'Public Facility';
     if (localityInput) localityInput.value = pt.locality || '';
@@ -304,8 +324,14 @@ form?.addEventListener('submit', async e => {
   submitBtn.textContent = editingId ? 'Saving...' : 'Publishing...';
 
   try {
+    const file = photoInput?.files?.[0] || null;
+    const newImg = file && window.KTRLayers?.compressImageFile
+      ? await window.KTRLayers.compressImageFile(file)
+      : '';
+    const finalImg = newImg || editingImageUrl;
+
     if (editingId) {
-      await updateDoc(doc(db, 'contributed_locations', editingId), {
+      const updates = {
         title,
         category,
         locality,
@@ -313,11 +339,13 @@ form?.addEventListener('submit', async e => {
         lat,
         lon,
         updatedAt: serverTimestamp()
-      });
+      };
+      if (finalImg) updates.imageUrl = finalImg;
+      await updateDoc(doc(db, 'contributed_locations', editingId), updates);
       resetFormState();
       showAlert('Point information updated successfully.', 'success');
     } else {
-      await addDoc(collection(db, 'contributed_locations'), {
+      const payload = {
         uid: currentUser.uid,
         authorName: currentUser.displayName || currentUser.email || 'Authenticated User',
         authorEmail: currentUser.email || '',
@@ -330,7 +358,9 @@ form?.addEventListener('submit', async e => {
         status: 'approved',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
-      });
+      };
+      if (newImg) payload.imageUrl = newImg;
+      await addDoc(collection(db, 'contributed_locations'), payload);
       resetFormState();
       showAlert('Extra point and information published! Now visible to all logged-in users and on the Interactive Map.', 'success');
     }

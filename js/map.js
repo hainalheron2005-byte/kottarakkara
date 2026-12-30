@@ -46,6 +46,17 @@
     measurePane.style.zIndex = '620';
     L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
     BASEMAPS.osm.addTo(map);
+    window.KTRThematicLayers?.preloadDescriptions?.();
+
+    map.on('popupopen', e => {
+      const popup = e.popup;
+      const el = popup?.getElement?.();
+      if (!el) return;
+      const img = el.querySelector('img');
+      if (img && !img.complete) {
+        img.addEventListener('load', () => popup.update(), { once: true });
+      }
+    });
   } else {
     L_MAP_EL.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#dcebe5;padding:2rem;text-align:center;"><div><h3>Interactive Map Libraries Require Network Access on First Load</h3><p style="margin-top:0.5rem;opacity:0.85;">Leaflet / MapLibre GL JS scripts load from unpkg.com CDN. Connect to the internet or host on GitHub Pages to view live 2D/3D map tiles.</p></div></div>';
   }
@@ -118,18 +129,10 @@
     });
   });
 
-  const ACCORDION_CATEGORIES = [
-    { id: 'admin', label: 'Administrative & Location', layerIds: ['outline', 'wards'] },
-    { id: 'geoscience', label: 'Geology, Geomorphology & Soil', layerIds: ['geology', 'geomorphology', 'soil'] },
-    { id: 'hydro', label: 'Watershed & Drainage', layerIds: ['watershed', 'drainage'] },
-    { id: 'terrain', label: 'DEM, Slope & Hillshade', layerIds: ['dem', 'slope', 'hillshade'] },
-    { id: 'infra', label: 'Transport & Public Institutions', layerIds: ['roads_thematic', 'roads_osm', 'railway', 'schools', 'colleges'] },
-    { id: 'disaster', label: 'Disaster Susceptibility', layerIds: ['suscept_flood', 'suscept_slope'] },
-    { id: 'lulc', label: 'Land Use & Land Cover', layerIds: [], emptyNote: 'No standalone LULC GIS layer in current workspace.' },
-    { id: 'socioecon', label: 'Social & Economic Resources', layerIds: [], emptyNote: 'No standalone socio-economic layer in workspace (see Schools, Colleges & Wards).' },
-    { id: 'tourism', label: 'Tourism & Heritage', layerIds: ['landmarks'] },
-    { id: 'other', label: 'Other Available GIS Layers', layerIds: ['contours', 'pseudocolour'] }
-  ];
+  const ACCORDION_CATEGORIES = (window.KTRLegendConfig?.ACCORDION_CATEGORIES || []).map(c => ({
+    ...c,
+    layerIds: [...(c.layerIds || [])]
+  }));
 
   // Ensure any future layer added to KTRLayers.GROUPS is also included under Other Available GIS Layers
   const mappedIds = new Set(ACCORDION_CATEGORIES.flatMap(c => c.layerIds));
@@ -278,23 +281,47 @@
         pane: 'rasterPane',
         className: id === 'hillshade' ? 'hillshade-blend' : ''
       });
-    } else if (spec.type === 'landmarks') {
+    } else if (spec.type === 'landmarks' || spec.type === 'landmarks_subset') {
       const data = await fetchCached(spec.url);
       const grp = L.layerGroup();
-      data.verified_points.forEach(pt => {
+      const filterIds = Array.isArray(spec.filterIds) ? new Set(spec.filterIds) : null;
+      const pts = filterIds
+        ? data.verified_points.filter(pt => filterIds.has(pt.id))
+        : data.verified_points;
+
+      pts.forEach(pt => {
         const m = L.circleMarker([pt.lat, pt.lon], {
-          radius: 8, fillColor: '#d49a2a', color: '#1b2623', weight: 2, fillOpacity: 0.95
-        }).bindPopup(`
-          <strong>${pt.name}</strong><br>
-          <em>${pt.category}</em><br>
-          <small>${pt.verified_status}</small><br>
-          <p style="margin:0.35rem 0;">${pt.description}</p>
-          ${pt.image ? `<img src="${encodeURI(pt.image)}" style="width:180px;border-radius:6px;margin-top:4px;" />` : ''}
-        `);
+          radius: 7.5,
+          fillColor: spec.color || '#d49a2a',
+          color: '#1b2623',
+          weight: 2,
+          fillOpacity: 0.95
+        }).bindPopup(window.KTRLayers.buildPointPopupHtml({
+          pointId: pt.id,
+          title: pt.name,
+          category: pt.category,
+          badgeColor: spec.color || '#145345',
+          description: pt.description,
+          details: [
+            { label: 'Ward / Area', value: pt.ward },
+            { label: 'Verification', value: pt.verified_status }
+          ],
+          lat: pt.lat,
+          lon: pt.lon,
+          image: pt.image || ''
+        }), { maxWidth: 310, minWidth: 245, autoPanPaddingTopLeft: [18, 22], autoPanPaddingBottomRight: [18, 56] });
         m._ktrId = pt.id;
         grp.addLayer(m);
       });
       st.leafletLayer = grp;
+    } else if (spec.type === 'econ_training' && window.KTREconomicResources) {
+      st.leafletLayer = await window.KTREconomicResources.buildTrainingLayer(
+        spec,
+        fetchCached,
+        window.KTRPointImages || window.KTRLayers
+      );
+    } else if (spec.type === 'contributed') {
+      st.leafletLayer = L.layerGroup();
     } else if (spec.type === 'derived_flood' || spec.type === 'derived_slope') {
       if (!demGrid) demGrid = await fetchCached('data/rasters/dem_grid.json');
       const grp = L.layerGroup();
@@ -319,6 +346,7 @@
     } else {
       const gj = await fetchCached(spec.url);
       st.leafletLayer = L.geoJSON(gj, {
+        interactive: id !== 'outline',
         style: feat => window.KTRLayers.styleFeature(id, feat),
         pointToLayer: (feat, latlng) => L.circleMarker(latlng, {
           radius: id === 'colleges' ? 6.5 : 4.5,
@@ -344,7 +372,9 @@
     const chk = document.querySelector(`input[data-layer-id="${id}"]`);
     if (chk && chk.checked !== show) chk.checked = show;
     updateGroupActiveBadges();
-    if (map) {
+    if (st.spec.type === 'contributed') {
+      window.KTRContrib?.setVisible?.(show);
+    } else if (map) {
       if (show) {
         const lyr = await buildLeafletLayer(id);
         if (lyr && !map.hasLayer(lyr)) lyr.addTo(map);
@@ -372,17 +402,14 @@
   }
 
   function updateLegend() {
-    if (!legendBody) return;
-    const rows = [];
-    Object.entries(layerState).forEach(([id, st]) => {
-      if (st.visible && window.KTRLayers.LEGENDS[id]) {
-        window.KTRLayers.LEGENDS[id].forEach(it => {
-          rows.push(`<div class="legend-item"><span class="legend-swatch" style="background:${it.color};"></span><span>${it.label}</span></div>`);
-        });
-      }
-    });
-    if (legendCountBadge) legendCountBadge.textContent = String(rows.length);
-    legendBody.innerHTML = rows.length ? rows.join('') : '<span style="color:#52635e;">No active layers selected.</span>';
+    if (window.KTRLegendConfig?.renderActiveLegend) {
+      window.KTRLegendConfig.renderActiveLegend({
+        legendBody,
+        legendCountBadge,
+        layerState,
+        legends: window.KTRLayers.LEGENDS
+      });
+    }
   }
 
   // 3. Build Search Index (Wards + Schools + Colleges + Verified Landmarks)
@@ -440,7 +467,22 @@
           label: pt.name,
           category: pt.category,
           lat: pt.lat, lon: pt.lon,
-          layerId: 'landmarks'
+          layerId: 'landmarks',
+          popupOpts: { maxWidth: 310, minWidth: 245, autoPanPaddingTopLeft: [18, 22], autoPanPaddingBottomRight: [18, 56] },
+          popupHtml: window.KTRLayers.buildPointPopupHtml({
+            pointId: pt.id,
+            title: pt.name,
+            category: pt.category,
+            badgeColor: '#d49a2a',
+            description: pt.description,
+            details: [
+              { label: 'Ward / Area', value: pt.ward },
+              { label: 'Verification', value: pt.verified_status }
+            ],
+            lat: pt.lat,
+            lon: pt.lon,
+            image: pt.image || ''
+          })
         });
       });
 
@@ -466,9 +508,14 @@
     }
     if (currentMode === '2d' && map) {
       if (item.bounds) map.fitBounds(item.bounds, { maxZoom: 16 });
-      else map.setView([item.lat, item.lon], 16);
+      else map.setView([item.lat, item.lon], 16, { animate: false });
       const html = item.popupHtml || `<strong>${item.label}</strong><br><small>${item.category}</small>`;
-      L.popup(item.popupOpts || {}).setLatLng([item.lat, item.lon]).setContent(html).openOn(map);
+      const opts = {
+        autoPanPaddingTopLeft: [18, 22],
+        autoPanPaddingBottomRight: [18, 56],
+        ...(item.popupOpts || {})
+      };
+      L.popup(opts).setLatLng([item.lat, item.lon]).setContent(html).openOn(map);
     } else if (mlMap) {
       mlMap.flyTo({ center: [item.lon, item.lat], zoom: 15.8, pitch: 58 });
     }

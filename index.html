@@ -606,7 +606,7 @@
           <div>
             <span class="section-tag">Section 11 &bull; Open Geospatial Data</span>
             <h2>Free GIS Data Download Centre</h2>
-            <p class="section-desc">Open academic access to all QGIS PDF maps, web-ready WGS84 GeoJSONs, complete multi-file Shapefile ZIP archives, GeoTIFF rasters, and statistical CSV/JSON tables—no login or paywall.</p>
+            <p class="section-desc">Open academic access to all QGIS PDF maps, web-ready WGS84 GeoJSONs, complete multi-file Shapefile ZIP archives, GeoTIFF rasters, and statistical CSV/JSON tables—no login or paywall. <a href="public-downloads.html" style="font-weight:600;text-decoration:underline;">Open Direct Public Downloads Page &rarr;</a></p>
           </div>
           <span id="downloadCountBadge" class="badge">Loading files...</span>
         </div>
@@ -617,6 +617,7 @@
             <select id="downloadCategoryFilter" class="select-filter">
               <option value="ALL">All Categories</option>
               <option value="PDF Map">PDF Maps (13)</option>
+              <option value="PNG Map Preview">PNG Map Previews (4)</option>
               <option value="GeoJSON (WGS84)">GeoJSON — WGS84 Web-Ready</option>
               <option value="Shapefile ZIP">Shapefile ZIP Bundles (3)</option>
               <option value="Raster GeoTIFF">GeoTIFF Rasters (4)</option>
@@ -787,6 +788,10 @@
                 <label for="upDescription">Information &amp; Field Observations</label>
                 <textarea id="upDescription" rows="3" placeholder="Share resource details, condition, local observations, or accessibility notes..." maxlength="400"></textarea>
               </div>
+              <div>
+                <label for="upPhotoFile">Field Photograph (optional)</label>
+                <input type="file" id="upPhotoFile" accept="image/*" />
+              </div>
               <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
                 <button type="submit" id="upSubmitBtn" class="btn btn-primary btn-sm">Publish Point &amp; Information</button>
                 <button type="button" id="upCancelEditBtn" class="btn btn-secondary btn-sm" style="display:none;">Cancel Edit</button>
@@ -865,6 +870,11 @@
   <script src="js/navigation.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/education.js"></script>
+  <script src="layers/point-images.js"></script>
+  <script src="layers/thematic-layers.js"></script>
+  <script src="layers/social-resources.js"></script>
+  <script src="layers/economic-resources.js"></script>
+  <script src="layers/legend-config.js"></script>
   <script src="js/layers.js"></script>
   <script src="charts/climate-charts.js"></script>
   <script src="charts/demographic-charts.js"></script>

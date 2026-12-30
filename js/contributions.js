@@ -23,6 +23,7 @@ const form = document.getElementById('addLocationForm');
 const alertEl = document.getElementById('addLocationAlert');
 const latInput = document.getElementById('contribLat');
 const lonInput = document.getElementById('contribLon');
+const photoInput = document.getElementById('contribPhotoFile');
 const submitBtn = document.getElementById('submitLocationBtn');
 const contribListEl = document.getElementById('contribMiniList');
 
@@ -32,6 +33,7 @@ let contribLayer = null;
 let pickMarker = null;
 let unsubContrib = null;
 let cachedItems = [];
+let layerVisible = true;
 const markersById = {};
 const requestedContribId = new URLSearchParams(window.location.search).get('contrib');
 let didFocusRequested = false;
@@ -114,13 +116,32 @@ function bindMapClickOnce() {
   });
 }
 
+function getContribLayer() {
+  const map = getLeafletMap();
+  if (!map || typeof L === 'undefined') return null;
+  if (!contribLayer) {
+    contribLayer = L.layerGroup();
+    if (layerVisible) contribLayer.addTo(map);
+  }
+  return contribLayer;
+}
+
+window.KTRContrib = {
+  setVisible(show) {
+    layerVisible = Boolean(show);
+    const map = getLeafletMap();
+    if (!map || !contribLayer) return;
+    if (layerVisible && !map.hasLayer(contribLayer)) contribLayer.addTo(map);
+    if (!layerVisible && map.hasLayer(contribLayer)) map.removeLayer(contribLayer);
+  }
+};
+
 function renderContribMarkers(items) {
   const map = getLeafletMap();
   if (!map || !currentUser || typeof L === 'undefined') return;
-  if (!contribLayer) {
-    contribLayer = L.layerGroup().addTo(map);
-  }
-  contribLayer.clearLayers();
+  const layer = getContribLayer();
+  if (!layer) return;
+  layer.clearLayers();
   Object.keys(markersById).forEach(k => delete markersById[k]);
 
   const visibleItems = items.filter(it => it.status === 'approved' || it.status === 'pending' || it.uid === currentUser.uid);
@@ -152,19 +173,27 @@ function renderContribMarkers(items) {
     });
 
     const deleteBtnHtml = isMine
-      ? `<div style="margin-top:0.5rem;"><button type="button" class="btn btn-secondary btn-sm contrib-del-btn" data-del-id="${escapeHtml(item.id)}" style="padding:0.22rem 0.55rem;font-size:0.74rem;color:#9e2a1c;">Delete My Point</button></div>`
+      ? `<div style="margin-top:0.55rem;"><button type="button" class="btn btn-secondary btn-sm contrib-del-btn" data-del-id="${escapeHtml(item.id)}" style="padding:0.22rem 0.55rem;font-size:0.74rem;color:#9e2a1c;">Delete My Point</button></div>`
       : '';
 
-    marker.bindPopup(`
-      <div style="min-width:210px;font-size:0.8rem;">
-        <span style="display:inline-block;padding:0.12rem 0.45rem;border-radius:999px;font-size:0.68rem;font-weight:700;background:#e7f5ec;color:#145345;margin-bottom:0.35rem;">${escapeHtml(item.category)}</span>
-        <h4 style="margin:0 0 0.25rem;font-size:0.92rem;color:#0f241f;">${escapeHtml(item.title)}</h4>
-        ${item.locality ? `<div><strong>Locality:</strong> ${escapeHtml(item.locality)}</div>` : ''}
-        ${item.description ? `<p style="margin:0.3rem 0;color:#364742;">${escapeHtml(item.description)}</p>` : ''}
-        <div style="font-size:0.72rem;color:#52635e;">${item.lat.toFixed(5)}°N, ${item.lon.toFixed(5)}°E &bull; By ${escapeHtml(item.authorName || 'Authenticated User')}</div>
-        ${deleteBtnHtml}
-      </div>
-    `);
+    const popupHtml = window.KTRLayers?.buildPointPopupHtml
+      ? window.KTRLayers.buildPointPopupHtml({
+          title: item.title,
+          category: item.category || 'Community Point',
+          badgeColor: fillColor,
+          description: item.description || '',
+          details: [
+            { label: 'Ward / Locality', value: item.locality || '' },
+            { label: 'Submitted By', value: item.authorName || 'Authenticated User' }
+          ],
+          lat: item.lat,
+          lon: item.lon,
+          image: item.imageUrl || '',
+          extraHtml: deleteBtnHtml
+        })
+      : `<div style="min-width:210px;font-size:0.8rem;"><strong>${escapeHtml(item.title)}</strong>${deleteBtnHtml}</div>`;
+
+    marker.bindPopup(popupHtml, { maxWidth: 320, minWidth: 250 });
 
     marker.on('popupopen', () => {
       const delBtn = document.querySelector(`.contrib-del-btn[data-del-id="${CSS.escape(item.id)}"]`);
@@ -245,7 +274,12 @@ form?.addEventListener('submit', async e => {
   submitBtn.textContent = 'Publishing...';
 
   try {
-    await addDoc(collection(db, 'contributed_locations'), {
+    const file = photoInput?.files?.[0] || null;
+    const imageUrl = file && window.KTRLayers?.compressImageFile
+      ? await window.KTRLayers.compressImageFile(file)
+      : '';
+
+    const payload = {
       uid: currentUser.uid,
       authorName: currentUser.displayName || currentUser.email || 'Researcher',
       authorEmail: currentUser.email || '',
@@ -258,7 +292,10 @@ form?.addEventListener('submit', async e => {
       status: 'approved',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
-    });
+    };
+    if (imageUrl) payload.imageUrl = imageUrl;
+
+    await addDoc(collection(db, 'contributed_locations'), payload);
 
     form.reset();
     if (pickMarker && contribLayer) {

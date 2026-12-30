@@ -53,7 +53,7 @@
 
     let wardStats = [];
     try {
-      wardStats = await window.KTRUtils.fetchCsv('data/tables/wards_spatial_stats.csv');
+      wardStats = await window.KTRUtils.fetchCsv('downloads/gis-datasets/wards_spatial_stats.csv');
     } catch (_) {}
 
     function updateWardAtlas() {
@@ -61,10 +61,10 @@
       const name = ATLAS_WARDS[pageNum - 1];
       const match = wardStats.find(w => w.Ward_Name.toUpperCase() === name);
       info.innerHTML = `
-        <strong>Atlas Page ${pageNum} of 30: ${name}</strong> (Scale 1:200 m in <code>ATLAS COMPLETED.pdf</code>)<br>
+        <strong>Atlas Page ${pageNum} of 30: ${name}</strong> (Scale 1:200 m in <code>kottarakkara-30-ward-atlas.pdf</code>)<br>
         ${match ? `Municipal Ward No. <strong>${match.Ward_No}</strong> | Area: <strong>${match.Area_km2} km²</strong> | Elevation: <strong>${match.Elev_Min_m}–${match.Elev_Max_m} m</strong> (mean ${match.Elev_Mean_m} m) | Mean Slope: <strong>${match.Slope_Mean_deg}°</strong>` : ''}
         <div class="download-row" style="margin-top:0.65rem;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="window.KTRModal.openPdf('maps/ATLAS COMPLETED.pdf#page=${pageNum}', 'Atlas Page ${pageNum}: ${name}')">Open Atlas Page ${pageNum}</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.KTRModal.openPdf('downloads/maps-and-reports/kottarakkara-30-ward-atlas.pdf#page=${pageNum}', 'Atlas Page ${pageNum}: ${name}')">Open Atlas Page ${pageNum}</button>
           ${match ? `<a class="btn btn-secondary btn-sm" href="interactive-map.html?layer=wards&ward=${encodeURIComponent(match.Ward_No)}">Locate Ward on WebGIS</a>` : ''}
         </div>
       `;
