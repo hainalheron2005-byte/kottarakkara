@@ -14,6 +14,34 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active != false;
     }
 
+    // Validates community spatial submissions within Kottarakkara study area
+    // (outline.geojson exact extent: Lat 8.96727..9.01516, Lon 76.74733..76.80594 + ~3 km buffer)
+    function isValidContribPayload(data) {
+      return data.keys().hasOnly([
+          'uid', 'authorName', 'authorEmail', 'title', 'category', 'locality',
+          'description', 'lat', 'lon', 'imageUrl', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 140
+        && data.category is string
+        && data.category.size() >= 1
+        && data.category.size() <= 60
+        && (!('locality' in data) || (data.locality is string && data.locality.size() <= 80))
+        && (!('description' in data) || (data.description is string && data.description.size() <= 400))
+        && (!('imageUrl' in data)
+            || (data.imageUrl is string
+                && data.imageUrl.size() <= 250000
+                && data.imageUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')))
+        && data.lat is number
+        && data.lon is number
+        && data.lat >= 8.94
+        && data.lat <= 9.05
+        && data.lon >= 76.72
+        && data.lon <= 76.84
+        && !('password' in data);
+    }
+
     // User profile, login timestamps & online presence records
     // Passwords or secret credentials must never be stored in Firestore.
     match /users/{userId} {
@@ -29,22 +57,33 @@ service cloud.firestore {
           'createdAt', 'updatedAt'
         ])
         && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() >= 1
+        && request.resource.data.fullName.size() <= 120
         && request.resource.data.email is string
         && request.resource.data.role == 'researcher'
         && request.resource.data.active == true
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
         && !('password' in request.resource.data);
 
       allow update: if isSignedIn() && (
         (
           request.auth.uid == userId
           && request.resource.data.uid == resource.data.uid
-          && request.resource.data.keys().hasOnly([
-            'uid', 'fullName', 'email', 'role', 'active',
-            'isOnline', 'currentPage', 'lastLoginAt', 'lastSeenAt',
-            'createdAt', 'updatedAt'
-          ])
           && request.resource.data.role == resource.data.role
           && request.resource.data.active == resource.data.active
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'fullName', 'email', 'isOnline', 'currentPage',
+            'lastLoginAt', 'lastSeenAt', 'updatedAt'
+          ])
+          && (!('fullName' in request.resource.data)
+              || (request.resource.data.fullName is string
+                  && request.resource.data.fullName.size() >= 1
+                  && request.resource.data.fullName.size() <= 120))
+          && (!('email' in request.resource.data) || request.resource.data.email is string)
+          && (!('isOnline' in request.resource.data) || request.resource.data.isOnline is bool)
+          && (!('currentPage' in request.resource.data)
+              || (request.resource.data.currentPage is string && request.resource.data.currentPage.size() <= 80))
           && !('password' in request.resource.data)
         )
         ||
@@ -60,62 +99,38 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Open community spatial space: any logged-in user can contribute & view map points
+    // Open community spatial space: new contributions enter 'pending' for admin review
     match /contributed_locations/{locationId} {
+      // Approved points are readable by signed-in users; pending/hidden/rejected only by owner or admin
       allow read: if isSignedIn()
-        && (resource.data.status in ['approved', 'pending']
+        && (resource.data.status == 'approved'
             || resource.data.uid == request.auth.uid
             || isAdmin());
 
       allow create: if isSignedIn()
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'approved'
-        && request.resource.data.keys().hasOnly([
-          'uid', 'authorName', 'authorEmail', 'title', 'category', 'locality',
-          'description', 'lat', 'lon', 'imageUrl', 'status', 'createdAt', 'updatedAt'
-        ])
-        && (!('imageUrl' in request.resource.data)
-            || (request.resource.data.imageUrl is string && request.resource.data.imageUrl.size() <= 250000))
-        && request.resource.data.title is string
-        && request.resource.data.title.size() >= 2
-        && request.resource.data.title.size() <= 140
-        && request.resource.data.category is string
-        && request.resource.data.lat is number
-        && request.resource.data.lon is number
-        && request.resource.data.lat >= 8.85
-        && request.resource.data.lat <= 9.15
-        && request.resource.data.lon >= 76.65
-        && request.resource.data.lon <= 76.95
-        && !('password' in request.resource.data);
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidContribPayload(request.resource.data);
 
       allow update: if isSignedIn() && (
         (
           resource.data.uid == request.auth.uid
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.status == resource.data.status
-          && request.resource.data.keys().hasOnly([
-            'uid', 'authorName', 'authorEmail', 'title', 'category', 'locality',
-            'description', 'lat', 'lon', 'imageUrl', 'status', 'createdAt', 'updatedAt'
-          ])
-          && (!('imageUrl' in request.resource.data)
-              || (request.resource.data.imageUrl is string && request.resource.data.imageUrl.size() <= 250000))
-          && request.resource.data.title is string
-          && request.resource.data.title.size() >= 2
-          && request.resource.data.title.size() <= 140
-          && request.resource.data.lat is number
-          && request.resource.data.lon is number
-          && request.resource.data.lat >= 8.85
-          && request.resource.data.lat <= 9.15
-          && request.resource.data.lon >= 76.65
-          && request.resource.data.lon <= 76.95
-          && !('password' in request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time
+          && isValidContribPayload(request.resource.data)
         )
         ||
         (
           isAdmin()
           && request.resource.data.uid == resource.data.uid
+          && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
           && request.resource.data.status in ['approved', 'hidden', 'rejected', 'pending']
+          && request.resource.data.updatedAt == request.time
         )
       );
 

@@ -9,7 +9,15 @@
  */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
 import { getAuth } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
-import { getFirestore } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+import {
+  collection,
+  doc,
+  getDoc,
+  getFirestore,
+  onSnapshot,
+  query,
+  where
+} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
 const env = (typeof window !== 'undefined' && window.__ENV__) ? window.__ENV__ : {};
 
@@ -43,6 +51,63 @@ if (isFirebaseConfigured()) {
   app = initializeApp(firebaseConfig);
   auth = getAuth(app);
   db = getFirestore(app);
+}
+
+/**
+ * Subscribes to `contributed_locations` using rule-compliant queries:
+ *  - Admins read the full collection.
+ *  - Ordinary authenticated users merge `status == 'approved'` and `uid == user.uid`
+ *    so other users' pending/hidden/rejected records are never queried.
+ */
+export function subscribeContributedLocations(user, onData, onError) {
+  if (!db || !user) return () => {};
+  let cancelled = false;
+  let cleanup = () => {};
+
+  (async () => {
+    let isActiveAdmin = false;
+    try {
+      const prof = await getDoc(doc(db, 'users', user.uid));
+      isActiveAdmin = prof.exists() && prof.data().role === 'admin' && prof.data().active !== false;
+    } catch (_) {}
+
+    if (cancelled) return;
+
+    const col = collection(db, 'contributed_locations');
+    if (isActiveAdmin) {
+      cleanup = onSnapshot(col, snap => {
+        if (!cancelled) onData(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      }, err => { if (!cancelled && onError) onError(err); });
+      return;
+    }
+
+    const approvedMap = new Map();
+    const mineMap = new Map();
+    const emit = () => {
+      if (cancelled) return;
+      const merged = new Map([...approvedMap, ...mineMap]);
+      onData(Array.from(merged.values()));
+    };
+
+    const unsubApproved = onSnapshot(query(col, where('status', '==', 'approved')), snap => {
+      approvedMap.clear();
+      snap.docs.forEach(d => approvedMap.set(d.id, { id: d.id, ...d.data() }));
+      emit();
+    }, err => { if (!cancelled && onError) onError(err); });
+
+    const unsubMine = onSnapshot(query(col, where('uid', '==', user.uid)), snap => {
+      mineMap.clear();
+      snap.docs.forEach(d => mineMap.set(d.id, { id: d.id, ...d.data() }));
+      emit();
+    }, err => { if (!cancelled && onError) onError(err); });
+
+    cleanup = () => { unsubApproved(); unsubMine(); };
+  })();
+
+  return () => {
+    cancelled = true;
+    cleanup();
+  };
 }
 
 export { app, auth, db };

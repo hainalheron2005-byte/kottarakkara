@@ -10,11 +10,10 @@ import {
   collection,
   deleteDoc,
   doc,
-  onSnapshot,
   serverTimestamp,
   updateDoc
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
-import { auth, db, isFirebaseConfigured } from './firebase-config.js';
+import { auth, db, isFirebaseConfigured, subscribeContributedLocations } from './firebase-config.js';
 
 const mapEl = document.getElementById('userPanelMap');
 const form = document.getElementById('upContribForm');
@@ -142,7 +141,7 @@ function updateStats(visiblePoints) {
 function renderPoints() {
   if (!pointsGrid) return;
 
-  const visibleAll = allPoints.filter(p => p.status === 'approved' || p.status === 'pending' || (currentUser && p.uid === currentUser.uid));
+  const visibleAll = allPoints.filter(p => p.status === 'approved' || (currentUser && p.uid === currentUser.uid && p.status !== 'rejected'));
   updateStats(visibleAll);
 
   const q = (searchInput?.value || '').trim().toLowerCase();
@@ -220,6 +219,8 @@ function renderPoints() {
         ${cardMedia}
         <div class="up-point-head">
           <span class="badge ${isMine ? 'warn' : ''}">${escapeHtml(pt.category)}</span>
+          ${pt.status === 'pending' ? '<span class="badge warn">Pending Admin Review</span>' : ''}
+          ${pt.status === 'hidden' ? '<span class="badge warn">Hidden by Admin</span>' : ''}
           ${isMine ? '<span class="badge">Your Contribution</span>' : ''}
         </div>
         <h4 class="up-point-title">${escapeHtml(pt.title)}</h4>
@@ -315,8 +316,8 @@ form?.addEventListener('submit', async e => {
     showAlert('Please enter a location title (at least 2 characters).', 'error');
     return;
   }
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < 8.85 || lat > 9.15 || lon < 76.65 || lon > 76.95) {
-    showAlert('Click a point inside Kottarakkara on the map (Lat 8.85–9.15, Lon 76.65–76.95).', 'error');
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < 8.94 || lat > 9.05 || lon < 76.72 || lon > 76.84) {
+    showAlert('Click a point inside the Kottarakkara study area on the map (Lat 8.94–9.05, Lon 76.72–76.84).', 'error');
     return;
   }
 
@@ -355,14 +356,14 @@ form?.addEventListener('submit', async e => {
         description,
         lat,
         lon,
-        status: 'approved',
+        status: 'pending',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       };
       if (newImg) payload.imageUrl = newImg;
       await addDoc(collection(db, 'contributed_locations'), payload);
       resetFormState();
-      showAlert('Extra point and information published! Now visible to all logged-in users and on the Interactive Map.', 'success');
+      showAlert('Submitted for admin review! Visible to you now and published to all users once approved in the Admin Panel.', 'success');
     }
   } catch (err) {
     showAlert(err?.message || 'Unable to publish point. Verify Firestore is enabled and rules are published.', 'error');
@@ -387,8 +388,8 @@ if (isFirebaseConfigured() && auth && db) {
     if (unsub) { unsub(); unsub = null; }
     if (user) {
       initMap();
-      unsub = onSnapshot(collection(db, 'contributed_locations'), snap => {
-        allPoints = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      unsub = subscribeContributedLocations(user, items => {
+        allPoints = items;
         allPoints.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
         renderPoints();
       }, () => {

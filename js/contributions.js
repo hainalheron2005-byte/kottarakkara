@@ -10,10 +10,9 @@ import {
   collection,
   deleteDoc,
   doc,
-  onSnapshot,
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
-import { auth, db, isFirebaseConfigured } from './firebase-config.js';
+import { auth, db, isFirebaseConfigured, subscribeContributedLocations } from './firebase-config.js';
 
 const addBtn = document.getElementById('addLocationBtn');
 const panel = document.getElementById('addLocationPanel');
@@ -144,22 +143,22 @@ function renderContribMarkers(items) {
   layer.clearLayers();
   Object.keys(markersById).forEach(k => delete markersById[k]);
 
-  const visibleItems = items.filter(it => it.status === 'approved' || it.status === 'pending' || it.uid === currentUser.uid);
+  const visibleItems = items.filter(it => it.status === 'approved' || (it.uid === currentUser.uid && it.status !== 'rejected'));
 
   if (contribListEl) {
     contribListEl.innerHTML = visibleItems.length
       ? visibleItems.slice(0, 12).map(it => `
           <button type="button" class="contrib-mini-item" data-jump-cid="${escapeHtml(it.id)}">
-            <strong>${escapeHtml(it.title)}</strong>
+            <strong>${escapeHtml(it.title)}${it.status === 'pending' ? ' (Pending)' : ''}</strong>
             <span>${escapeHtml(it.category)} &bull; ${escapeHtml(it.authorName || 'User')}</span>
           </button>
         `).join('')
-      : '<div style="font-size:0.74rem;color:#52635e;">No community points yet.</div>';
+      : '<div style="font-size:0.74rem;color:#52635e;">No approved community points yet.</div>';
   }
 
   visibleItems.forEach(item => {
     if (typeof item.lat !== 'number' || typeof item.lon !== 'number') return;
-    if ((item.status === 'hidden' || item.status === 'rejected') && item.uid !== currentUser.uid) return;
+    if (item.status === 'hidden' && item.uid !== currentUser.uid) return;
 
     const isMine = item.uid === currentUser.uid;
     const fillColor = isMine ? '#c2592b' : '#145345';
@@ -265,13 +264,13 @@ form?.addEventListener('submit', async e => {
     showMsg('Please enter a location title (at least 2 characters).', 'error');
     return;
   }
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < 8.85 || lat > 9.15 || lon < 76.65 || lon > 76.95) {
-    showMsg('Please pick or enter valid coordinates inside Kottarakkara Municipality (Lat 8.85–9.15, Lon 76.65–76.95).', 'error');
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < 8.94 || lat > 9.05 || lon < 76.72 || lon > 76.84) {
+    showMsg('Please pick or enter valid coordinates inside the Kottarakkara study area (Lat 8.94–9.05, Lon 76.72–76.84).', 'error');
     return;
   }
 
   submitBtn.disabled = true;
-  submitBtn.textContent = 'Publishing...';
+  submitBtn.textContent = 'Submitting...';
 
   try {
     const file = photoInput?.files?.[0] || null;
@@ -289,7 +288,7 @@ form?.addEventListener('submit', async e => {
       description,
       lat,
       lon,
-      status: 'approved',
+      status: 'pending',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     };
@@ -302,7 +301,7 @@ form?.addEventListener('submit', async e => {
       contribLayer.removeLayer(pickMarker);
       pickMarker = null;
     }
-    showMsg('Published live! Visible to all logged-in users on the map and User Panel.', 'success');
+    showMsg('Submitted for admin review! Your point is visible to you now and will appear publicly once approved.', 'success');
   } catch (err) {
     showMsg(err?.message || 'Unable to save location. Ensure Firestore is enabled and rules are published.', 'error');
   } finally {
@@ -317,8 +316,8 @@ if (isFirebaseConfigured() && auth && db) {
     if (unsubContrib) { unsubContrib(); unsubContrib = null; }
     if (user) {
       bindMapClickOnce();
-      unsubContrib = onSnapshot(collection(db, 'contributed_locations'), snap => {
-        cachedItems = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      unsubContrib = subscribeContributedLocations(user, items => {
+        cachedItems = items;
         renderContribMarkers(cachedItems);
       });
     } else if (contribLayer) {
