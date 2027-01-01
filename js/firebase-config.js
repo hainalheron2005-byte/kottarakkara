@@ -66,41 +66,21 @@ export function subscribeContributedLocations(user, onData, onError) {
 
   (async () => {
     let isActiveAdmin = false;
-    let roleCheckError = null;
     try {
       const prof = await getDoc(doc(db, 'users', user.uid));
       isActiveAdmin = prof.exists() && prof.data().role === 'admin' && prof.data().active !== false;
-    } catch (e) {
-      roleCheckError = e;
+    } catch {
+      isActiveAdmin = false;
     }
 
     if (cancelled) return;
 
     const col = collection(db, 'contributed_locations');
     if (isActiveAdmin) {
-      const diag = {
-        uid: user.uid,
-        isActiveAdmin: true,
-        roleCheckError: roleCheckError ? `${roleCheckError.code}: ${roleCheckError.message}` : null,
-        approvedReceived: true,
-        approvedCount: 0,
-        includesVcskx: false,
-        mineCount: 0,
-        approvedError: null,
-        mineError: null
-      };
       cleanup = onSnapshot(col, snap => {
-        if (cancelled) return;
-        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        diag.approvedCount = docs.length;
-        diag.includesVcskx = docs.some(d => d.id === 'VcskxUBYgUTcYtKwIuUC');
-        console.info('[KTR-DIAG] Admin collection snapshot:', diag);
-        if (typeof window !== 'undefined') window.__KTR_DIAG__ = diag;
-        onData(docs, diag);
+        if (!cancelled) onData(snap.docs.map(d => ({ id: d.id, ...d.data() })));
       }, err => {
-        diag.approvedError = `${err?.code || 'unknown'}: ${err?.message || err}`;
-        console.error('[KTR-DIAG] Admin collection error:', diag, err);
-        if (!cancelled && onError) onError(err, [], diag);
+        if (!cancelled && onError) onError(err, []);
       });
       return;
     }
@@ -112,37 +92,16 @@ export function subscribeContributedLocations(user, onData, onError) {
     let approvedError = null;
     let mineError = null;
 
-    const buildDiag = () => {
-      const approvedIds = Array.from(approvedMap.keys());
-      return {
-        uid: user.uid,
-        isActiveAdmin: false,
-        roleCheckError: roleCheckError ? `${roleCheckError.code}: ${roleCheckError.message}` : null,
-        approvedReceived: approvedLoaded && !approvedError,
-        approvedCount: approvedMap.size,
-        approvedIds,
-        includesVcskx: approvedMap.has('VcskxUBYgUTcYtKwIuUC'),
-        mineReceived: mineLoaded && !mineError,
-        mineCount: mineMap.size,
-        approvedError: approvedError ? `${approvedError.code || 'unknown'}: ${approvedError.message || approvedError}` : null,
-        mineError: mineError ? `${mineError.code || 'unknown'}: ${mineError.message || mineError}` : null
-      };
-    };
-
     const emit = () => {
       if (cancelled) return;
       const merged = Array.from(new Map([...approvedMap, ...mineMap]).values());
-      const diag = buildDiag();
-      if (typeof window !== 'undefined') window.__KTR_DIAG__ = diag;
-      console.info('[KTR-DIAG] subscribeContributedLocations:', diag);
-
       const activeError = approvedError || mineError;
       if (activeError) {
-        if (onError) onError(activeError, merged, diag);
+        if (onError) onError(activeError, merged);
         return;
       }
       if (!approvedLoaded && !mineLoaded) return;
-      onData(merged, diag);
+      onData(merged);
     };
 
     const unsubApproved = onSnapshot(query(col, where('status', '==', 'approved')), snap => {
@@ -150,17 +109,10 @@ export function subscribeContributedLocations(user, onData, onError) {
       approvedLoaded = true;
       approvedMap.clear();
       snap.docs.forEach(d => approvedMap.set(d.id, { id: d.id, ...d.data() }));
-      console.info('[KTR-DIAG] approved query snap:', {
-        uid: user.uid,
-        size: snap.size,
-        ids: snap.docs.map(d => d.id),
-        statuses: snap.docs.map(d => ({ id: d.id, status: JSON.stringify(d.data()?.status) }))
-      });
       emit();
     }, err => {
       approvedLoaded = true;
       approvedError = err;
-      console.error('[KTR-DIAG] approved query ERROR:', err?.code, err?.message, err);
       emit();
     });
 
@@ -169,12 +121,10 @@ export function subscribeContributedLocations(user, onData, onError) {
       mineLoaded = true;
       mineMap.clear();
       snap.docs.forEach(d => mineMap.set(d.id, { id: d.id, ...d.data() }));
-      console.info('[KTR-DIAG] mine query snap:', { uid: user.uid, size: snap.size, ids: snap.docs.map(d => d.id) });
       emit();
     }, err => {
       mineLoaded = true;
       mineError = err;
-      console.error('[KTR-DIAG] mine query ERROR:', err?.code, err?.message, err);
       emit();
     });
 
