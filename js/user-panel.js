@@ -389,12 +389,29 @@ if (isFirebaseConfigured() && auth && db) {
     if (user) {
       initMap();
       unsub = subscribeContributedLocations(user, items => {
+        if (alertBox?.dataset.streamError === '1') {
+          delete alertBox.dataset.streamError;
+          clearAlert();
+        }
         allPoints = items;
         allPoints.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
         renderPoints();
-      }, () => {
-        if (pointsGrid) {
-          pointsGrid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:#52635e;">Unable to read community points. Verify Firestore rules are published.</div>';
+      }, (err, partialItems = []) => {
+        const code = err?.code ? `[${err.code}] ` : '';
+        const msg = err?.message || 'Unable to read community points. Verify Firestore rules are published.';
+        const fullErr = `Firestore read error ${code}${msg}`;
+        console.error('User Panel Firestore listener error:', err);
+        if (alertBox) {
+          alertBox.dataset.streamError = '1';
+          showAlert(fullErr, 'error');
+        }
+        allPoints = Array.isArray(partialItems) ? partialItems : [];
+        allPoints.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+        if (allPoints.length) {
+          renderPoints();
+        } else if (pointsGrid) {
+          updateStats([]);
+          pointsGrid.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:#9e2a1c;">${escapeHtml(fullErr)}</div>`;
         }
       });
     }

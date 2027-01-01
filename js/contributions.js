@@ -33,6 +33,7 @@ let pickMarker = null;
 let unsubContrib = null;
 let cachedItems = [];
 let layerVisible = true;
+let lastReadError = '';
 const markersById = {};
 const requestedContribId = new URLSearchParams(window.location.search).get('contrib');
 let didFocusRequested = false;
@@ -79,7 +80,11 @@ function setPanelOpen(open) {
       pickMarker = null;
     }
   } else {
-    clearMsg();
+    if (lastReadError) {
+      showMsg(lastReadError, 'error');
+    } else {
+      clearMsg();
+    }
     if (window.KTRMap?.is3DMode?.()) {
       window.KTRMap.switchTo2D();
     }
@@ -317,8 +322,21 @@ if (isFirebaseConfigured() && auth && db) {
     if (user) {
       bindMapClickOnce();
       unsubContrib = subscribeContributedLocations(user, items => {
+        lastReadError = '';
         cachedItems = items;
         renderContribMarkers(cachedItems);
+      }, (err, partialItems = []) => {
+        const code = err?.code ? `[${err.code}] ` : '';
+        lastReadError = `Firestore read error ${code}${err?.message || 'Unable to read community points.'}`;
+        console.error('Interactive Map Firestore listener error:', err);
+        cachedItems = Array.isArray(partialItems) ? partialItems : [];
+        renderContribMarkers(cachedItems);
+        if (contribListEl && !cachedItems.length) {
+          contribListEl.innerHTML = `<div style="font-size:0.74rem;color:#9e2a1c;">${escapeHtml(lastReadError)}</div>`;
+        }
+        if (panel?.classList.contains('visible')) {
+          showMsg(lastReadError, 'error');
+        }
       });
     } else if (contribLayer) {
       contribLayer.clearLayers();

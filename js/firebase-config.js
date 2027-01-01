@@ -77,29 +77,52 @@ export function subscribeContributedLocations(user, onData, onError) {
     if (isActiveAdmin) {
       cleanup = onSnapshot(col, snap => {
         if (!cancelled) onData(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      }, err => { if (!cancelled && onError) onError(err); });
+      }, err => { if (!cancelled && onError) onError(err, []); });
       return;
     }
 
     const approvedMap = new Map();
     const mineMap = new Map();
+    let approvedLoaded = false;
+    let mineLoaded = false;
+    let approvedError = null;
+    let mineError = null;
+
     const emit = () => {
       if (cancelled) return;
-      const merged = new Map([...approvedMap, ...mineMap]);
-      onData(Array.from(merged.values()));
+      const merged = Array.from(new Map([...approvedMap, ...mineMap]).values());
+      const activeError = approvedError || mineError;
+      if (activeError) {
+        if (onError) onError(activeError, merged);
+        return;
+      }
+      if (!approvedLoaded && !mineLoaded) return;
+      onData(merged);
     };
 
     const unsubApproved = onSnapshot(query(col, where('status', '==', 'approved')), snap => {
+      approvedError = null;
+      approvedLoaded = true;
       approvedMap.clear();
       snap.docs.forEach(d => approvedMap.set(d.id, { id: d.id, ...d.data() }));
       emit();
-    }, err => { if (!cancelled && onError) onError(err); });
+    }, err => {
+      approvedLoaded = true;
+      approvedError = err;
+      emit();
+    });
 
     const unsubMine = onSnapshot(query(col, where('uid', '==', user.uid)), snap => {
+      mineError = null;
+      mineLoaded = true;
       mineMap.clear();
       snap.docs.forEach(d => mineMap.set(d.id, { id: d.id, ...d.data() }));
       emit();
-    }, err => { if (!cancelled && onError) onError(err); });
+    }, err => {
+      mineLoaded = true;
+      mineError = err;
+      emit();
+    });
 
     cleanup = () => { unsubApproved(); unsubMine(); };
   })();
