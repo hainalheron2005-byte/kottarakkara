@@ -1,0 +1,122 @@
+{
+    "type":  "FeatureCollection",
+    "name":  "School",
+    "crs":  {
+                "type":  "name",
+                "properties":  {
+                                   "name":  "urn:ogc:def:crs:OGC:1.3:CRS84"
+                               }
+            },
+    "features":  [
+                     {
+                         "type":  "Feature",
+                         "properties":  {
+                                            "category":  "School",
+                                            "utm_easting":  695444.61,
+                                            "utm_northing":  992834.98,
+                                            "lat":  8.977474,
+                                            "lon":  76.777777,
+                                            "source_shp":  "school.shp",
+                                            "color":  "55,126,184,255,rgb:0.2156863,0.4941176,0.7215686,1",
+                                            "descriptio":  "Carmel Residential Senior Secondary School, Kadalavila",
+                                            "label":  "Carmel Residential Senior Secondary School, Kadalavila",
+                                            "uuid":  "1d6896d9-9bc2-40a1-aa25-9195d978c861"
+                                        },
+                         "geometry":  {
+                                          "type":  "Point",
+                                          "coordinates":  [
+                                                              76.777777,
+                                                              8.977474
+                                                          ]
+                                      }
+                     },
+                     {
+                         "type":  "Feature",
+                         "properties":  {
+                                            "category":  "School",
+                                            "utm_easting":  695341.47,
+                                            "utm_northing":  992901.05,
+                                            "lat":  8.978075,
+                                            "lon":  76.776842,
+                                            "source_shp":  "school.shp",
+                                            "color":  "55,126,184,255,rgb:0.2156863,0.4941176,0.7215686,1",
+                                            "descriptio":  "LMS LP School Nellikunnam",
+                                            "label":  "LMS LP School Nellikunnam",
+                                            "uuid":  "23f891d5-ff89-45b1-8f8e-5ddc91655abd"
+                                        },
+                         "geometry":  {
+                                          "type":  "Point",
+                                          "coordinates":  [
+                                                              76.776842,
+                                                              8.978075
+                                                          ]
+                                      }
+                     },
+                     {
+                         "type":  "Feature",
+                         "properties":  {
+                                            "category":  "School",
+                                            "utm_easting":  695324.03,
+                                            "utm_northing":  994204.71,
+                                            "lat":  8.989862,
+                                            "lon":  76.77674,
+                                            "source_shp":  "school.shp",
+                                            "color":  "55,126,184,255,rgb:0.2156863,0.4941176,0.7215686,1",
+                                            "descriptio":  "Christhu Vilasam Noel Memorial Lower Primary School Thrikkannamangal",
+                                            "label":  "Christhu Vilasam Noel Memorial Lower Primary School Thrikkannamangal",
+                                            "uuid":  "7a1ed27a-dd61-4b9b-8ed0-7004548fa41f"
+                                        },
+                         "geometry":  {
+                                          "type":  "Point",
+                                          "coordinates":  [
+                                                              76.77674,
+                                                              8.989862
+                                                          ]
+                                      }
+                     },
+                     {
+                         "type":  "Feature",
+                         "properties":  {
+                                            "category":  "School",
+                                            "utm_easting":  695244.25,
+                                            "utm_northing":  993323.91,
+                                            "lat":  8.981903,
+                                            "lon":  76.775976,
+                                            "source_shp":  "school.shp",
+                                            "color":  "55,126,184,255,rgb:0.2156863,0.4941176,0.7215686,1",
+                                            "descriptio":  "SKV Vocational Higher Secondary School Thrikkannamangal",
+                                            "label":  "SKV Vocational Higher Secondary School Thrikkannamangal",
+                                            "uuid":  "aea2dee4-1037-4f22-9a36-8f49e473af27"
+                                        },
+                         "geometry":  {
+                                          "type":  "Point",
+                                          "coordinates":  [
+                                                              76.775976,
+                                                              8.981903
+                                                          ]
+                                      }
+                     },
+                     {
+                         "type":  "Feature",
+                         "properties":  {
+                                            "category":  "School",
+                                            "utm_easting":  695370.53,
+                                            "utm_northing":  993960.82,
+                                            "lat":  8.987655,
+                                            "lon":  76.777152,
+                                            "source_shp":  "school.shp",
+                                            "color":  "55,126,184,255,rgb:0.2156863,0.4941176,0.7215686,1",
+                                            "descriptio":  "Govt. LP School Thrikkannamangal",
+                                            "label":  "Govt. LP School Thrikkannamangal",
+                                            "uuid":  "f9cf0cf8-6d5b-4242-ba58-f91a054a1092"
+                                        },
+                         "geometry":  {
+                                          "type":  "Point",
+                                          "coordinates":  [
+                                                              76.777152,
+                                                              8.987655
+                                                          ]
+                                      }
+                     }
+                 ]
+}

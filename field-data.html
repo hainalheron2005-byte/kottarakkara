@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Primary Field Data &amp; Community Interaction — Kottarakkara Municipality WebGIS</title>
+  <meta name="description" content="QField mobile GIS shapefiles (Schools, Anganwadis, Health Centres), GPS-tagged community interaction photographs, annotated community map, and micro-level resource management findings for Kottarakkara Municipality." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+
+  <style>
+    .fd-hero {
+      background: linear-gradient(135deg, #0f241f 0%, #163a31 58%, #1d4a3f 100%);
+      color: #f4f7f5;
+      padding: 3.1rem 0 2.65rem;
+      border-bottom: 3px solid var(--accent-gold);
+    }
+    .fd-hero h1 {
+      color: #ffffff;
+      font-size: clamp(1.55rem, 2.7vw, 2.25rem);
+      margin-bottom: 0.7rem;
+    }
+    .fd-hero-lead {
+      color: #d6e6e0;
+      max-width: 880px;
+      font-size: 0.98rem;
+      margin-bottom: 1.45rem;
+    }
+    .fd-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 0.9rem;
+    }
+    .fd-kpi {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1.05rem;
+    }
+    .fd-kpi .val {
+      display: block;
+      font-weight: 700;
+      font-size: 1.28rem;
+      color: #f6d58e;
+      margin-bottom: 0.18rem;
+    }
+    .fd-kpi .lbl {
+      display: block;
+      font-size: 0.78rem;
+      color: #cde0d9;
+    }
+
+    .fd-map-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.2rem;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 1.35rem;
+    }
+    .fd-layer-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+      align-items: center;
+    }
+    .fd-layer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.38rem 0.72rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-alt);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--bg-dark);
+      cursor: pointer;
+      user-select: none;
+    }
+    .fd-layer-pill input {
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .fd-map-box {
+      width: 100%;
+      height: 460px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      background: #e5ece8;
+    }
+    .fd-map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.2rem;
+      margin-top: 0.75rem;
+      padding: 0.65rem 0.85rem;
+      background: var(--bg-surface-alt);
+      border-radius: var(--radius-sm);
+      font-size: 0.81rem;
+      color: var(--text-main);
+    }
+    .fd-leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+    }
+    .fd-sym-school {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      background: #0288d1;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px #01579b;
+      display: inline-block;
+    }
+    .fd-sym-anganwadi {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #e65100;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px #bf360c;
+      display: inline-block;
+    }
+    .fd-sym-health {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #c62828;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px #7f0000;
+      display: inline-block;
+    }
+    .fd-sym-gps {
+      width: 13px;
+      height: 13px;
+      transform: rotate(45deg);
+      background: #d49a2a;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px #7c580c;
+      display: inline-block;
+    }
+    .fd-sym-ward {
+      width: 16px;
+      height: 12px;
+      border: 2px dashed #145345;
+      background: rgba(30, 116, 97, 0.08);
+      display: inline-block;
+    }
+
+    .fd-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.2rem;
+      margin-bottom: 1.6rem;
+    }
+    .fd-photo-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+    }
+    .fd-photo-wrap {
+      position: relative;
+      background: #10201b;
+      aspect-ratio: 4 / 4;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .fd-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 62%;
+      transition: transform 0.3s ease;
+    }
+    .fd-photo-wrap:hover img {
+      transform: scale(1.03);
+    }
+    .fd-photo-tag {
+      position: absolute;
+      top: 0.65rem;
+      left: 0.65rem;
+      background: rgba(15, 36, 31, 0.88);
+      color: #f6d58e;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.25rem 0.58rem;
+      border-radius: 999px;
+    }
+    .fd-photo-body {
+      padding: 1rem 1.1rem 1.15rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .fd-photo-body h3 {
+      font-size: 1rem;
+      color: var(--primary);
+    }
+    .fd-photo-body p {
+      font-size: 0.87rem;
+      color: var(--text-muted);
+    }
+    .fd-photo-meta {
+      margin-top: auto;
+      padding-top: 0.55rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .fd-map-viewer {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .fd-pdf-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.85rem;
+    }
+    .fd-pdf-frame {
+      width: 100%;
+      height: 580px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #e9eeeb;
+    }
+    .fd-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.7rem;
+    }
+    .fd-chip {
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border);
+      color: var(--bg-dark);
+      border-radius: 999px;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    .fd-findings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(295px, 1fr));
+      gap: 1.1rem;
+    }
+    .fd-finding-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--primary);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.2rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .fd-finding-card.geo { border-top-color: var(--accent-geo); }
+    .fd-finding-card.water { border-top-color: var(--accent-water); }
+    .fd-finding-card.gold { border-top-color: var(--accent-gold); }
+    .fd-finding-card h3 {
+      font-size: 1.02rem;
+      margin-bottom: 0.55rem;
+      color: var(--bg-dark);
+    }
+    .fd-finding-card ul {
+      padding-left: 1.15rem;
+      font-size: 0.87rem;
+      color: var(--text-muted);
+    }
+    .fd-finding-card li + li {
+      margin-top: 0.38rem;
+    }
+
+    .fd-status-ok {
+      display: inline-block;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      background: #e4f3ec;
+      color: #145345;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .fd-status-note {
+      display: inline-block;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      background: #fdf6e9;
+      color: #7d5307;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .fd-cat-badge {
+      display: inline-block;
+      padding: 0.18rem 0.52rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .fd-cat-school { background: #0288d1; }
+    .fd-cat-anganwadi { background: #e65100; }
+    .fd-cat-health { background: #c62828; }
+
+    @media (max-width: 960px) {
+      .fd-map-box { height: 370px; }
+      .fd-pdf-frame { height: 430px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <img src="kottarakkara%20images/symbol.jpeg" alt="Kottarakkara Municipal Council Emblem" class="brand-emblem" />
+        <div class="brand-text">
+          <strong>Kottarakkara WebGIS</strong>
+          <span>Primary Field Data &amp; Community Interaction</span>
+        </div>
+      </a>
+
+      <button type="button" id="navToggle" class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+
+      <ul id="navLinks" class="nav-links">
+        <li><a href="#qfield">QField Shapefiles</a></li>
+        <li><a href="#community">Community Interaction</a></li>
+        <li><a href="#significance">Research Significance</a></li>
+        <li><a href="#inventory">File Audit</a></li>
+        <li><a href="public-downloads.html">Downloads</a></li>
+        <li><a href="index.html">Portal Home</a></li>
+        <li><a href="interactive-map.html" class="nav-cta">Interactive Map</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="fd-hero">
+      <div class="container">
+        <span class="hero-badge">Primary Field Survey &amp; Participatory GIS &bull; Kottarakkara Municipality</span>
+        <h1>QField Data Collection &amp; Community Interaction</h1>
+        <p class="fd-hero-lead">
+          Verified primary geospatial records captured using QField mobile GIS shapefiles (<code>qfield/school.shp</code>, <code>qfield/anganwadi.shp</code>, <code>qfield/health centre.shp</code>, and <code>qfield/outline.qgz</code>) integrated with grassroots community consultations and participatory mapping (<code>community/</code>).
+        </p>
+
+        <div class="fd-kpi-grid">
+          <div class="fd-kpi">
+            <span class="val">Schools</span>
+            <span class="lbl">QField Educational Survey Layer</span>
+          </div>
+          <div class="fd-kpi">
+            <span class="val">Anganwadis</span>
+            <span class="lbl">QField Early-Childhood Layer</span>
+          </div>
+          <div class="fd-kpi">
+            <span class="val">Health Centre</span>
+            <span class="lbl">QField Primary Health Layer</span>
+          </div>
+          <div class="fd-kpi">
+            <span class="val">3 Photos + 1 Map</span>
+            <span class="lbl">Community Consultation Gallery &amp; Map</span>
+          </div>
+          <div class="fd-kpi">
+            <span class="val">30 Ward Outlines</span>
+            <span class="lbl">Outlined municipal ward boundary reference layer</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- A. QFIELD-BASED DATA COLLECTION -->
+    <section id="qfield" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-tag">Section A &bull; Primary QField Survey</span>
+            <h2>QField-Based Primary Data Collection</h2>
+          </div>
+          <span class="badge">9 Total Field Points &bull; WGS84 &amp; UTM 43N</span>
+        </div>
+
+        <!-- Interactive Map -->
+        <div class="fd-map-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.65rem;">
+            <div>
+              <h3 style="color:var(--primary);margin-bottom:0.2rem;">Interactive QField Survey Map (Selectable Layers)</h3>
+              <p style="font-size:0.84rem;color:var(--text-muted);">Toggle facility categories and ward outlines below. Click any marker or ward outline to view full attributes and coordinates.</p>
+            </div>
+            <a href="interactive-map.html" class="btn btn-secondary btn-sm">Open Full Municipality WebGIS</a>
+          </div>
+
+          <div class="fd-layer-pills" aria-label="Toggle QField map layers">
+            <label class="fd-layer-pill"><input type="checkbox" id="chkSchools" checked /> <span class="fd-sym-school"></span> Schools (5)</label>
+            <label class="fd-layer-pill"><input type="checkbox" id="chkAnganwadi" checked /> <span class="fd-sym-anganwadi"></span> Anganwadis (3)</label>
+            <label class="fd-layer-pill"><input type="checkbox" id="chkHealth" checked /> <span class="fd-sym-health"></span> Health Centres (1)</label>
+            <label class="fd-layer-pill"><input type="checkbox" id="chkWards" checked /> <span class="fd-sym-ward"></span> Ward Boundaries Outlined (30)</label>
+            <label class="fd-layer-pill"><input type="checkbox" id="chkGpsPhoto" checked /> <span class="fd-sym-gps"></span> GPS Consultation Photo (1)</label>
+          </div>
+
+          <div id="qfieldInteractiveMap" class="fd-map-box" aria-label="Interactive Map of QField Schools, Anganwadis, Health Centres, and Outlined Ward Boundaries"></div>
+
+          <div class="fd-map-legend">
+            <span class="fd-leg-item"><span class="fd-sym-school"></span> School (<code>qfield/school.shp</code> &bull; 5 pts)</span>
+            <span class="fd-leg-item"><span class="fd-sym-anganwadi"></span> Anganwadi (<code>qfield/anganwadi.shp</code> &bull; 3 pts)</span>
+            <span class="fd-leg-item"><span class="fd-sym-health"></span> Health Centre (<code>qfield/health centre.shp</code> &bull; 1 pt)</span>
+            <span class="fd-leg-item"><span class="fd-sym-gps"></span> GPS Photo Location (8.98349°N, 76.776878°E)</span>
+            <span class="fd-leg-item"><span class="fd-sym-ward"></span> Outlined Ward Boundaries (30 Wards)</span>
+          </div>
+        </div>
+
+        <!-- Facility Attribute Table -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.8rem;">
+            <div>
+              <h3 style="color:var(--primary);">Extracted QField Feature Inventory (9 Verified Points)</h3>
+              <p style="font-size:0.84rem;color:var(--text-muted);">Exact labels, descriptions, coordinates (WGS84 &amp; UTM 43N), and shapefile UUIDs read directly from <code>qfield/*.shp</code> and <code>qfield/*.dbf</code>.</p>
+            </div>
+            <select id="qfieldTableFilter" class="select-filter" aria-label="Filter QField feature table by category">
+              <option value="ALL">All Categories (9)</option>
+              <option value="School">Schools (5)</option>
+              <option value="Anganwadi">Anganwadis (3)</option>
+              <option value="Health Centre">Health Centres (1)</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Category</th>
+                  <th>Label / Facility Name</th>
+                  <th>Description Attribute</th>
+                  <th>Coordinates (WGS84 &amp; UTM 43N)</th>
+                  <th>QField UUID</th>
+                  <th>Map</th>
+                </tr>
+              </thead>
+              <tbody id="qfieldTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- B. COMMUNITY INTERACTION -->
+    <section id="community" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-tag">Section B &bull; <code>community/</code> Folder</span>
+            <h2>Community Interaction &amp; Participatory Mapping</h2>
+            <p class="section-desc">
+              Field interaction with Anganwadi workers and local residents using a printed municipal ward-satellite map, preserving all three consultation photographs and the annotated community map.
+            </p>
+          </div>
+          <span class="badge">3 Photographs + 1 Community Map</span>
+        </div>
+
+        <div class="card" style="margin-bottom:1.35rem;">
+          <h3 style="color:var(--primary);margin-bottom:0.45rem;">Community Interaction Methodology &amp; Resident Knowledge</h3>
+          <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:0.5rem;">
+            To ground-truth official GIS layers with lived neighbourhood experience, participatory mapping sessions were conducted both inside an <strong>Anganwadi centre</strong> (with local women residents and Anganwadi workers) and directly with residents along <strong>Oyur–Kottarakkara Road</strong> (<code>Lat 8.98349°, Long 76.776878°</code>).
+          </p>
+          <p style="font-size:0.9rem;color:var(--text-muted);">
+            Participants examined a large printed satellite-and-ward-boundary map of Kottarakkara Municipality and pointed out key educational, healthcare, administrative, civic, and religious landmarks used in daily life. Those participatory inputs guided and cross-checked the digital QField shapefile capture across Thrikkannamangal, Kadalavila, Nellikunnam, and neighbouring wards.
+          </p>
+        </div>
+
+        <!-- All Three Community Photographs -->
+        <div class="fd-gallery">
+          <article class="fd-photo-card">
+            <div class="fd-photo-wrap" role="button" tabindex="0" onclick="openCommunityPhoto('community/WhatsApp Image 2027-01-01 at 12.35.16 PM.jpeg', 'Photo 1: Anganwadi Group Consultation', 'Community discussion inside the Anganwadi centre where local women residents and Anganwadi staff review the printed Kottarakkara Municipality ward-satellite map with the field researcher.')" onkeydown="if(event.key==='Enter')this.click()">
+              <img src="community/WhatsApp%20Image%202027-01-01%20at%2012.35.16%20PM.jpeg" alt="Anganwadi group consultation with women residents and staff reviewing printed Kottarakkara ward map" />
+              <span class="fd-photo-tag">Photo 1 &bull; Anganwadi Group Session</span>
+            </div>
+            <div class="fd-photo-body">
+              <h3>Anganwadi Centre Group Consultation</h3>
+              <p>
+                Local women residents and Anganwadi personnel gathered around a table with the researcher to examine ward boundaries and locate neighbourhood Anganwadis, schools, and health access points on the printed map.
+              </p>
+            </div>
+          </article>
+
+          <article class="fd-photo-card">
+            <div class="fd-photo-wrap" role="button" tabindex="0" onclick="openCommunityPhoto('community/WhatsApp Image 2027-01-01 at 12.35.17 PM.jpeg', 'Photo 2: Participatory Map Annotation', 'Hands-on participatory mapping inside the Anganwadi centre, marking local facilities directly onto the printed municipal map using colour markers.')" onkeydown="if(event.key==='Enter')this.click()">
+              <img src="community/WhatsApp%20Image%202027-01-01%20at%2012.35.17%20PM.jpeg" alt="Researcher and Anganwadi participant annotating landmarks on printed Kottarakkara map" />
+              <span class="fd-photo-tag">Photo 2 &bull; Map Annotation</span>
+            </div>
+            <div class="fd-photo-body">
+              <h3>Participatory Landmark Identification</h3>
+              <p>
+                Collaborative verification with an Anganwadi participant using marker pens on the printed Kottarakkara ward-satellite map to pinpoint exact service sites before mobile QField digitization.
+              </p>
+            </div>
+          </article>
+
+          <article class="fd-photo-card">
+            <div class="fd-photo-wrap" role="button" tabindex="0" onclick="openCommunityPhoto('community/WhatsApp Image 2027-01-01 at 1.19.00 PM.jpeg', 'Photo 3: GPS-Tagged Resident Consultation (Oyur–Kottarakkara Road)', 'Geo-tagged community consultation at Lat 8.98349°, Long 76.776878° (Xqmg+jpf, Oyur-kottarakara Road, Keralam 691506, India).')" onkeydown="if(event.key==='Enter')this.click()">
+              <img src="community/WhatsApp%20Image%202027-01-01%20at%201.19.00%20PM.jpeg" alt="GPS-tagged consultation with a local resident pointing out features on printed Kottarakkara map along Oyur-Kottarakkara Road" style="object-position:center 45%;" />
+              <span class="fd-photo-tag">Photo 3 &bull; GPS 8.98349°N, 76.776878°E</span>
+            </div>
+            <div class="fd-photo-body">
+              <h3>GPS-Stamped Resident Consultation (Oyur–Kottarakkara Rd)</h3>
+              <p>
+                Geo-referenced interaction captured via GPS Map Camera (<code>Lat 8.98349°, Long 76.776878°</code>, <code>Xqmg+jpf, Oyur-kottarakara Road, 691506</code>), showing a local resident pointing directly to neighbourhood features on the ward map.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Prominent Community Map Display -->
+        <div class="fd-map-viewer">
+          <div class="fd-pdf-toolbar">
+            <div>
+              <span class="section-tag" style="margin-bottom:0.25rem;">Participatory Community Map &bull; <code>community/community map.pdf</code></span>
+              <h3 style="color:var(--primary);font-size:1.18rem;">Annotated Participatory Map of Kottarakkara Municipality</h3>
+            </div>
+            <div style="display:flex;gap:0.55rem;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="window.KTRModal.openPdf('community/community map.pdf', 'Community Participatory Map — Kottarakkara Municipality')">Expand Full Map Viewer</button>
+              <a href="community/community%20map.pdf" download="community-map.pdf" class="btn btn-primary btn-sm">Download Community Map (PDF)</a>
+            </div>
+          </div>
+
+          <iframe class="fd-pdf-frame" src="community/community%20map.pdf#view=FitH" title="Annotated Participatory Community Map of Kottarakkara Municipality"></iframe>
+
+          <div style="margin-top:1.05rem;">
+            <h4 style="color:var(--bg-dark);margin-bottom:0.4rem;">Visible Handwritten Community Annotations</h4>
+            <p style="font-size:0.87rem;color:var(--text-muted);margin-bottom:0.55rem;">
+              High-resolution satellite base titled <strong>KOTTARAKKARA MUNICIPALITY</strong> with outlined <strong>Ward Boundary</strong> lines, geographic graticule (<code>8°58'48"N–9°0'0"N</code>, <code>76°44'24"E–76°48'0"E</code>), north arrow, and <code>0.75–0–0.75–1.5 km</code> scale bar, hand-labelled during resident discussions:
+            </p>
+            <div class="fd-chip-list">
+              <span class="fd-chip">Anganwadi Centres</span>
+              <span class="fd-chip">Urban Health &amp; Wellness Centre, Thrikkannamangal</span>
+              <span class="fd-chip">KILA, CHRD Kottarakkara</span>
+              <span class="fd-chip">Court Complex Kottarakkara</span>
+              <span class="fd-chip">Ganapathi Temple Kottarakkara</span>
+              <span class="fd-chip">Govt HSS Kottarakkara</span>
+              <span class="fd-chip">KSRTC Bus Stand Kottarakkara</span>
+              <span class="fd-chip">Kollam Rural Police Chief Office</span>
+              <span class="fd-chip">Taluk Headquarters Hospital, Kottarakkara</span>
+              <span class="fd-chip">SKV Vocational Higher Secondary School</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- C. RESEARCH SIGNIFICANCE -->
+    <section id="significance" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-tag">Section C &bull; Micro-Level Resource Management</span>
+            <h2>Research Significance &amp; Integration with Secondary GIS</h2>
+            <p class="section-desc">
+              How primary QField shapefiles and participatory community observations strengthen ward-level spatial decision-making across Kottarakkara Municipality.
+            </p>
+          </div>
+        </div>
+
+        <div class="fd-findings-grid">
+          <article class="fd-finding-card">
+            <h3>1. Filling Micro-Level Institutional Gaps</h3>
+            <ul>
+              <li>Secondary municipal GIS inventories documented <code>40</code> schools and <code>12</code> colleges/training centres, but lacked dedicated layers for <strong>Anganwadis</strong> and neighbourhood <strong>Urban Health &amp; Wellness Centres</strong>.</li>
+              <li>Primary QField fieldwork closed this gap by capturing <code>3</code> Anganwadi points, <code>1</code> Urban Health &amp; Wellness Centre, and ground-verifying <code>5</code> local schools across Thrikkannamangal, Kadalavila, and Nellikunnam.</li>
+            </ul>
+          </article>
+
+          <article class="fd-finding-card geo">
+            <h3>2. Participatory Ground-Truthing</h3>
+            <ul>
+              <li>Combining printed satellite maps (<code>community map.pdf</code>) inside Anganwadi centres and households with GPS-stamped photography (<code>8.98349°N, 76.776878°E</code>) ensured local resident voices shaped the spatial database.</li>
+              <li>Visual verification with residents prevented positional errors when translating landmarks into <code>EPSG:32643</code> shapefiles.</li>
+            </ul>
+          </article>
+
+          <article class="fd-finding-card water">
+            <h3>3. Integrated Hazard &amp; Service Planning</h3>
+            <ul>
+              <li>Overlaying primary QField facilities onto secondary <code>30</code>-ward boundaries (<code>17.75 km²</code>), <code>27.311 km</code> drainage networks, <code>26.387 km</code> road layers, and 30 m DEM/slope grids enables ward-by-ward accessibility and flood/slope safety assessment.</li>
+              <li>Supports decentralized municipal planning for childcare nutrition access, primary health outreach, and emergency shelter readiness.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- D. WORKSPACE FILE AUDIT -->
+    <section id="inventory" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-tag">Section D &bull; Provenance &amp; Data Audit</span>
+            <h2>Verified Project Files Used &amp; Notes</h2>
+            <p class="section-desc">Complete record of files inspected inside <code>qfield/</code> and <code>community/</code>.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Source Folder / File</th>
+                  <th>Status</th>
+                  <th>Extracted Contents</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>qfield/school.shp</code> (+ <code>.dbf .prj .shx .cpg .qmd</code>)</td>
+                  <td><span class="fd-status-ok">Used (5 Features)</span></td>
+                  <td>5 verified school points in <code>EPSG:32643</code> converted to <code>data/spatial/qfield_schools.geojson</code> for web mapping.</td>
+                </tr>
+                <tr>
+                  <td><code>qfield/anganwadi.shp</code> (+ <code>.dbf .prj .shx .cpg .qmd</code>)</td>
+                  <td><span class="fd-status-ok">Used (3 Features)</span></td>
+                  <td>3 verified Anganwadi points in <code>EPSG:32643</code> converted to <code>data/spatial/qfield_anganwadi.geojson</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>qfield/health centre.shp</code> (+ <code>.dbf .prj .shx .cpg .qmd</code>)</td>
+                  <td><span class="fd-status-ok">Used (1 Feature)</span></td>
+                  <td>1 verified Urban Health &amp; Wellness Centre point (Thrikkannamangal) converted to <code>data/spatial/qfield_health_centres.geojson</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>qfield/outline.qgz</code> &amp; Ward Outlines</td>
+                  <td><span class="fd-status-note">QGIS Project + Workspace Wards</span></td>
+                  <td><code>outline.qgz</code> references <code>../../../Downloads/kottarakkara ward.geojson</code> (no standalone <code>ward.shp</code> inside <code>qfield/</code>); rendered using workspace <code>data/spatial/wards.geojson</code> (30 outlined wards).</td>
+                </tr>
+                <tr>
+                  <td><code>community/WhatsApp Image 2027-01-01 at 12.35.16 PM.jpeg</code>, <code>12.35.17 PM.jpeg</code>, <code>1.19.00 PM.jpeg</code></td>
+                  <td><span class="fd-status-ok">Used (All 3 Photos)</span></td>
+                  <td>All three consultation photographs displayed with captions, modal zoom, and GPS coordinates from Photo 3 (<code>8.98349°N, 76.776878°E</code>).</td>
+                </tr>
+                <tr>
+                  <td><code>community/community map.pdf</code></td>
+                  <td><span class="fd-status-ok">Used (PDF Format)</span></td>
+                  <td>Hand-annotated ward-satellite map displayed via embedded PDF viewer &amp; modal preview (stored as <code>.pdf</code> rather than raster <code>.png/.jpg</code>; no separate text notes file present in <code>community/</code>).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <h4>Kottarakkara WebGIS Research Portal</h4>
+        <p><strong>A WebGIS Based Micro Level Resource Management: A Case Study of Kottarakkara Municipality</strong> — Primary QField survey &amp; participatory community mapping documentation.</p>
+      </div>
+      <div>
+        <h4>Portal Navigation</h4>
+        <ul class="footer-links">
+          <li><a href="index.html">Portal Homepage</a></li>
+          <li><a href="index.html#primary-field-data">Homepage Field Data Summary</a></li>
+          <li><a href="interactive-map.html">Full-Screen Interactive WebGIS</a></li>
+          <li><a href="public-downloads.html">Free GIS Data Download Centre</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Coordinate Reference Systems</h4>
+        <p>Original <code>qfield/</code> shapefiles preserved in <code>EPSG:32643</code> (WGS 84 / UTM Zone 43N); web interactive layers served in <code>CRS84 / EPSG:4326</code> for GitHub Pages and Vercel compatibility.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Reusable Preview Modal -->
+  <div id="previewModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <strong id="modalTitle">Preview</strong>
+        <div style="display:flex;gap:0.6rem;align-items:center;">
+          <a id="modalDownload" href="#" class="btn btn-primary btn-sm" download>Download File</a>
+          <button type="button" id="modalClose" class="modal-close" aria-label="Close modal">&times;</button>
+        </div>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/navigation.js"></script>
+  <script>
+    function openCommunityPhoto(path, title, caption) {
+      if (window.KTRModal && typeof window.KTRModal.openImage === 'function') {
+        window.KTRModal.openImage(path, title, caption);
+      } else {
+        window.open(encodeURI(path), '_blank');
+      }
+    }
+
+    (function initQFieldPortal() {
+      const mapEl = document.getElementById('qfieldInteractiveMap');
+      const tbody = document.getElementById('qfieldTableBody');
+      const filterSelect = document.getElementById('qfieldTableFilter');
+      if (!mapEl || typeof L === 'undefined') return;
+
+      const map = L.map(mapEl, { scrollWheelZoom: false }).setView([8.9865, 76.7745], 14);
+      const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+      const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri'
+      });
+
+      const wardsLayer = L.layerGroup().addTo(map);
+      const schoolLayer = L.layerGroup().addTo(map);
+      const anganwadiLayer = L.layerGroup().addTo(map);
+      const healthLayer = L.layerGroup().addTo(map);
+      const gpsPhotoLayer = L.layerGroup().addTo(map);
+
+      function makeSvgIcon(shapeHtml) {
+        return L.divIcon({
+          className: 'qfield-div-icon',
+          html: shapeHtml,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
+          popupAnchor: [0, -12]
+        });
+      }
+
+      const icons = {
+        School: makeSvgIcon('<div style="width:24px;height:24px;border-radius:6px;background:#0288d1;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;">S</div>'),
+        Anganwadi: makeSvgIcon('<div style="width:24px;height:24px;border-radius:50%;background:#e65100;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;">A</div>'),
+        'Health Centre': makeSvgIcon('<div style="width:26px;height:26px;border-radius:50%;background:#c62828;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;">+</div>'),
+        GpsPhoto: makeSvgIcon('<div style="width:22px;height:22px;transform:rotate(45deg);background:#d49a2a;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;color:#0f241f;font-weight:700;font-size:10px;"><span style="transform:rotate(-45deg);">P</span></div>')
+      };
+
+      const allRecords = [];
+      const markersByUuid = {};
+
+      function buildPopup(p) {
+        const name = p.label || p.descriptio || p.category;
+        const desc = p.descriptio && p.descriptio !== p.label ? p.descriptio : 'Verified QField primary survey point';
+        return `
+          <div style="min-width:220px;font-family:Inter,sans-serif;font-size:12.5px;line-height:1.45;">
+            <div style="font-size:11px;font-weight:700;color:#145345;text-transform:uppercase;margin-bottom:2px;">QField &bull; ${p.category}</div>
+            <div style="font-weight:700;font-size:13.5px;color:#0f241f;margin-bottom:4px;">${name}</div>
+            <div style="color:#4a5a55;margin-bottom:6px;">${desc}</div>
+            <div><strong>Lat / Lon:</strong> ${p.lat.toFixed(6)}°N, ${p.lon.toFixed(6)}°E</div>
+            <div><strong>UTM 43N:</strong> ${p.utm_easting} E, ${p.utm_northing} N</div>
+            <div><strong>Shapefile:</strong> <code>qfield/${p.source_shp}</code></div>
+            <div style="font-size:11px;color:#62746e;margin-top:3px;">UUID: <code>${p.uuid}</code></div>
+          </div>`;
+      }
+
+      function renderTable() {
+        if (!tbody) return;
+        const cat = filterSelect ? filterSelect.value : 'ALL';
+        const rows = allRecords.filter(r => cat === 'ALL' || r.category === cat);
+        tbody.innerHTML = rows.map((p, idx) => {
+          const badgeCls = p.category === 'School' ? 'fd-cat-school' : (p.category === 'Anganwadi' ? 'fd-cat-anganwadi' : 'fd-cat-health');
+          const name = p.label || p.descriptio || p.category;
+          const desc = p.descriptio || '—';
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><span class="fd-cat-badge ${badgeCls}">${p.category}</span></td>
+              <td><strong>${name}</strong><br><small style="color:#52635e;"><code>qfield/${p.source_shp}</code></small></td>
+              <td>${desc}</td>
+              <td><code>${p.lat.toFixed(6)}°N, ${p.lon.toFixed(6)}°E</code><br><small style="color:#52635e;">UTM: ${p.utm_easting} E, ${p.utm_northing} N</small></td>
+              <td><code style="font-size:0.74rem;">${p.uuid}</code></td>
+              <td><button type="button" class="btn btn-secondary btn-sm" data-zoom-uuid="${p.uuid}">Locate</button></td>
+            </tr>`;
+        }).join('');
+      }
+
+      if (tbody) {
+        tbody.addEventListener('click', e => {
+          const btn = e.target.closest('[data-zoom-uuid]');
+          if (!btn) return;
+          const rec = markersByUuid[btn.getAttribute('data-zoom-uuid')];
+          if (!rec) return;
+          if (!map.hasLayer(rec.layer)) map.addLayer(rec.layer);
+          map.setView(rec.marker.getLatLng(), 16, { animate: true });
+          rec.marker.openPopup();
+          mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      }
+      if (filterSelect) filterSelect.addEventListener('change', renderTable);
+
+      // Load QField WGS84 GeoJSON exports
+      Promise.all([
+        fetch('data/spatial/qfield_schools.geojson').then(r => r.json()),
+        fetch('data/spatial/qfield_anganwadi.geojson').then(r => r.json()),
+        fetch('data/spatial/qfield_health_centres.geojson').then(r => r.json())
+      ]).then(([schoolsGj, anganwadiGj, healthGj]) => {
+        const boundsPts = [];
+        const addGroup = (gj, targetLayer, icon) => {
+          (gj.features || []).forEach(f => {
+            const p = f.properties || {};
+            const c = f.geometry?.coordinates || [p.lon, p.lat];
+            const latlng = [c[1], c[0]];
+            boundsPts.push(latlng);
+            allRecords.push(p);
+            const marker = L.marker(latlng, { icon }).bindPopup(buildPopup(p), { maxWidth: 300 });
+            targetLayer.addLayer(marker);
+            markersByUuid[p.uuid] = { marker, layer: targetLayer };
+          });
+        };
+
+        addGroup(schoolsGj, schoolLayer, icons.School);
+        addGroup(anganwadiGj, anganwadiLayer, icons.Anganwadi);
+        addGroup(healthGj, healthLayer, icons['Health Centre']);
+        renderTable();
+
+        if (boundsPts.length) {
+          map.fitBounds(L.latLngBounds(boundsPts), { padding: [38, 38] });
+        }
+      }).catch(err => {
+        if (tbody) tbody.innerHTML = `<tr><td colspan="7">Unable to load QField GeoJSON layers: ${err.message}</td></tr>`;
+      });
+
+      // GPS-tagged Photo 3 Consultation Location
+      L.marker([8.98349, 76.776878], { icon: icons.GpsPhoto })
+        .bindPopup(
+          '<strong>GPS-Tagged Community Interaction (Photo 3)</strong><br>' +
+          'Oyur–Kottarakkara Road, Kollam, Keralam 691506<br>' +
+          'Coordinates: <code>8.98349°N, 76.776878°E</code>'
+        )
+        .addTo(gpsPhotoLayer);
+
+      // Outlined Ward Boundaries reference layer
+      fetch('data/spatial/wards.geojson')
+        .then(r => r.json())
+        .then(gj => {
+          L.geoJSON(gj, {
+            style: {
+              color: '#145345',
+              weight: 1.7,
+              dashArray: '4 3',
+              fillColor: '#1e7461',
+              fillOpacity: 0.05
+            },
+            onEachFeature: (f, layer) => {
+              const p = f.properties || {};
+              layer.bindPopup(`<strong>Ward ${p.Ward_No || '-'}: ${p.Ward_Name || 'Municipal Ward'}</strong><br>LSGD: ${p.LSGD || 'Kottarakara'}<br>Area: ${p.area_km2 || '—'} km²`);
+            }
+          }).addTo(wardsLayer);
+        })
+        .catch(() => {});
+
+      const bindToggle = (id, layer) => {
+        const chk = document.getElementById(id);
+        if (!chk) return;
+        chk.addEventListener('change', () => {
+          if (chk.checked) map.addLayer(layer);
+          else map.removeLayer(layer);
+        });
+      };
+      bindToggle('chkSchools', schoolLayer);
+      bindToggle('chkAnganwadi', anganwadiLayer);
+      bindToggle('chkHealth', healthLayer);
+      bindToggle('chkWards', wardsLayer);
+      bindToggle('chkGpsPhoto', gpsPhotoLayer);
+
+      L.control.layers(
+        { 'OpenStreetMap': osm, 'Satellite Imagery (Esri)': sat },
+        {
+          'Schools (5)': schoolLayer,
+          'Anganwadis (3)': anganwadiLayer,
+          'Health Centres (1)': healthLayer,
+          'Ward Boundaries Outlined (30)': wardsLayer,
+          'GPS Photo Consultation (1)': gpsPhotoLayer
+        },
+        { collapsed: true }
+      ).addTo(map);
+    })();
+  </script>
+</body>
+</html>
