@@ -37,6 +37,7 @@ let currentUser = null;
 let allPoints = [];
 let editingId = null;
 let editingImageUrl = '';
+let lastDiag = null;
 let upMap = null;
 let pointsLayer = null;
 let draftMarker = null;
@@ -162,6 +163,28 @@ function renderPoints() {
       (p.authorName || '').toLowerCase().includes(q);
     return catOk && mineOk && qOk;
   });
+
+  if (lastDiag) {
+    const vcskxRaw = allPoints.find(p => p.id === 'VcskxUBYgUTcYtKwIuUC');
+    const vcskxVisible = visibleAll.some(p => p.id === 'VcskxUBYgUTcYtKwIuUC');
+    const vcskxFiltered = filtered.some(p => p.id === 'VcskxUBYgUTcYtKwIuUC');
+    const filterDiag = {
+      ...lastDiag,
+      rawMergedCount: allPoints.length,
+      afterVisibleAllCount: visibleAll.length,
+      afterUiFilterCount: filtered.length,
+      vcskxRemovedByVisibleAll: Boolean(vcskxRaw) && !vcskxVisible,
+      vcskxRemovedByUiFilter: vcskxVisible && !vcskxFiltered
+    };
+    console.info('[KTR-DIAG] User Panel filter trace:', filterDiag);
+    if (typeof window !== 'undefined') window.__KTR_USER_PANEL_DIAG__ = filterDiag;
+    if (!lastDiag.approvedError && !lastDiag.mineError && alertBox && alertBox.dataset.streamError !== '1') {
+      showAlert(
+        `[DIAG] UID: ${filterDiag.uid} | ApprovedSnap: ${filterDiag.approvedReceived ? 'YES' : 'WAIT/NO'} | ApprovedDocs: ${filterDiag.approvedCount} | VcskxInSnap: ${filterDiag.includesVcskx ? 'YES' : 'NO'} | AfterFilter: ${filterDiag.afterUiFilterCount} | Errors: none`,
+        'info'
+      );
+    }
+  }
 
   if (pointsLayer) {
     pointsLayer.clearLayers();
@@ -388,7 +411,8 @@ if (isFirebaseConfigured() && auth && db) {
     if (unsub) { unsub(); unsub = null; }
     if (user) {
       initMap();
-      unsub = subscribeContributedLocations(user, items => {
+      unsub = subscribeContributedLocations(user, (items, diag) => {
+        lastDiag = diag || null;
         if (alertBox?.dataset.streamError === '1') {
           delete alertBox.dataset.streamError;
           clearAlert();
@@ -396,11 +420,12 @@ if (isFirebaseConfigured() && auth && db) {
         allPoints = items;
         allPoints.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
         renderPoints();
-      }, (err, partialItems = []) => {
+      }, (err, partialItems = [], diag) => {
+        lastDiag = diag || null;
         const code = err?.code ? `[${err.code}] ` : '';
         const msg = err?.message || 'Unable to read community points. Verify Firestore rules are published.';
-        const fullErr = `Firestore read error ${code}${msg}`;
-        console.error('User Panel Firestore listener error:', err);
+        const fullErr = `[DIAG] UID: ${user.uid} | ApprovedDocs: ${diag?.approvedCount ?? 0} | VcskxInSnap: ${diag?.includesVcskx ? 'YES' : 'NO'} | Firestore read error ${code}${msg}`;
+        console.error('User Panel Firestore listener error:', err, diag);
         if (alertBox) {
           alertBox.dataset.streamError = '1';
           showAlert(fullErr, 'error');
